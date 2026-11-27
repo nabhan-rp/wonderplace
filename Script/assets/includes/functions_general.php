@@ -25,6 +25,48 @@ function sanitize_output($buffer) {
     $buffer  = preg_replace($search, $replace, $buffer);
     return $buffer;
 }
+function Wo_InjectAuth0Button($page_url, $page_content) {
+    global $wo;
+    if (
+        !in_array($page_url, array('welcome/content', 'welcome/register', 'header/main-header'), true)
+        || empty($wo['config']['auth0Login'])
+        || $wo['config']['auth0Login'] == 0
+        || empty($wo['Auth0LoginUrl'])
+        || strpos($page_content, 'provider=Auth0') !== false
+    ) {
+        return $page_content;
+    }
+    $auth_url_json = json_encode($wo['Auth0LoginUrl'], JSON_UNESCAPED_SLASHES);
+    $snippet = '<style id="wo-auth0-sso-style">'
+        . '.wo-auth0-sso-wrap{width:100%;margin-top:10px;box-sizing:border-box;}'
+        . '.wo-auth0-sso-btn{width:100%;min-height:40px;padding:8px 14px;border-radius:4px;border:1px solid #dadce0;background:#ffffff;color:#3c4043 !important;font-size:14px;font-weight:500;line-height:20px;display:flex !important;align-items:center;justify-content:center;gap:10px;text-decoration:none !important;box-sizing:border-box;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease;}'
+        . '.wo-auth0-sso-btn:hover,.wo-auth0-sso-btn:focus{background:#f8f9fa;border-color:#d2e3fc;color:#202124 !important;text-decoration:none !important;box-shadow:0 1px 2px rgba(60,64,67,.15);}'
+        . '.wo-auth0-sso-btn svg{width:18px !important;height:18px !important;flex-shrink:0;}'
+        . '.wo-auth0-or-divider{display:flex;align-items:center;text-align:center;color:#888;font-size:12px;font-weight:500;margin:14px 0 10px;width:100%;}'
+        . '.wo-auth0-or-divider::before,.wo-auth0-or-divider::after{content:"";flex:1;border-bottom:1px solid rgba(128,128,128,.25);}'
+        . '.wo-auth0-or-divider span{padding:0 10px;text-transform:uppercase;letter-spacing:.5px;}'
+        . '</style>'
+        . '<script>(function(){'
+        . 'var authUrl=' . $auth_url_json . ';'
+        . 'var btnHtml=\'<a href="\'+authUrl+\'" class="wo-auth0-sso-btn" rel="nofollow"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path fill="#eb5424" d="M26.2 8.5L20.8 0H11.2L5.8 8.5c-2.3 3.6-2.5 8.3-.7 12.1 1.9 3.9 5.5 6.4 9.8 6.9l1.1.1v-4.4l-.8-.1c-2.7-.4-5-2.1-6.2-4.6-1.2-2.5-1.1-5.6.4-7.9l3.5-5.5h6.4l3.5 5.5c1.5 2.3 1.6 5.4.4 7.9-1.2 2.5-3.5 4.2-6.2 4.6l-.8.1v4.4l1.1-.1c4.3-.5 7.9-3 9.8-6.9 1.9-3.8 1.6-8.5-.7-12.1z"/><path fill="#eb5424" d="M16 9.4c-2.6 0-4.8 2.1-4.8 4.8s2.1 4.8 4.8 4.8 4.8-2.1 4.8-4.8-2.1-4.8-4.8-4.8zm0 6.6c-1 0-1.8-.8-1.8-1.8s.8-1.8 1.8-1.8 1.8.8 1.8 1.8-.8 1.8-1.8 1.8z"/></svg><span>Continue with Auth0</span></a>\';'
+        . 'function injectIntoForm(form){'
+        . 'var scope=form.closest(".tag_auth_box,.login_innre,.modal-content")||form.parentElement||form;'
+        . 'if(scope.querySelector(\'a[href*="provider=Auth0"]\')){return;}'
+        . 'var wrap=document.createElement("div");wrap.className="wo-auth0-sso-wrap";'
+        . 'var gBtn=scope.querySelector("#buttonDiv");'
+        . 'var sLink=scope.querySelector(\'a[href*="login-with.php"]\');'
+        . 'if(gBtn&&gBtn.parentNode){wrap.innerHTML=btnHtml;gBtn.parentNode.insertBefore(wrap,gBtn.nextSibling);return;}'
+        . 'if(sLink&&sLink.parentElement&&sLink.parentElement.parentNode){wrap.innerHTML=btnHtml;var sc=sLink.parentElement;sc.parentNode.insertBefore(wrap,sc.nextSibling);return;}'
+        . 'wrap.innerHTML=\'<div class="wo-auth0-or-divider"><span>OR</span></div>\'+btnHtml;'
+        . 'var sub=form.querySelector(\'button[type="submit"]\');'
+        . 'var anchor=sub?(sub.closest(".login_signup_combo,.tag_Startup_btns,.login__")||sub.parentElement):null;'
+        . 'if(anchor&&anchor.parentNode&&scope.contains(anchor)){anchor.parentNode.insertBefore(wrap,anchor.nextSibling);}else{form.appendChild(wrap);}'
+        . '}'
+        . 'function run(){var forms=document.querySelectorAll("form#login,form#register,#loginbox form");for(var i=0;i<forms.length;i++){injectIntoForm(forms[i]);}}'
+        . 'run();if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",run);}'
+        . '})();</script>';
+    return $page_content . $snippet;
+}
 function Wo_LoadPage($page_url = '') {
     global $wo, $db;
     $create_file = false;
@@ -45,6 +87,7 @@ function Wo_LoadPage($page_url = '') {
     require($page);
     $page_content = ob_get_contents();
     ob_end_clean();
+    $page_content = Wo_InjectAuth0Button($page_url, $page_content);
     if ($create_file == true && $wo['config']['cache_sidebar'] == 1) {
         $create_sidebar_file = file_put_contents($file_path, $page_content);
         setcookie("last_sidebar_update", time(), time() + (10 * 365 * 24 * 60 * 60));
@@ -121,6 +164,8 @@ function loadHTMLPage($page_url = '', $data = array(), $set_lang = true) {
     $page_content = preg_replace_callback("/{{CONFIG (.*?)}}/", function($m) use ($replaceConfig) {
         return (isset($replaceConfig[$m[1]])) ? $replaceConfig[$m[1]] : '';
     }, $page_content);
+
+    $page_content = Wo_InjectAuth0Button($page_url, $page_content);
 
     if ($create_file == true && $wo['config']['cache_sidebar'] == 1) {
         $create_sidebar_file = file_put_contents($file_path, $page_content);

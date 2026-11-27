@@ -53,6 +53,9 @@ else if(!empty($_COOKIE['provider']) && in_array($_COOKIE['provider'], $types)){
 if (!empty($provider) && $provider != 'OkRu') {
     require_once('assets/libraries/social-login/config.php');
     require_once('assets/libraries/social-login/vendor/autoload.php');
+    if ($provider == 'Auth0' && !class_exists('Hybridauth\\Provider\\Auth0') && file_exists('assets/libraries/social-login/Provider/Auth0.php')) {
+        require_once('assets/libraries/social-login/Provider/Auth0.php');
+    }
 }
 
 else if($provider == 'OkRu'){
@@ -139,6 +142,9 @@ if (isset($provider) && in_array($provider, $types)) {
             $authProvider = $hybridauth->authenticate($provider);
             $tokens = $authProvider->getAccessToken();
             $user_profile = $authProvider->getUserProfile();
+            if ($provider == 'Auth0') {
+                $authProvider->disconnect();
+            }
 
 
         }
@@ -188,6 +194,7 @@ if (isset($provider) && in_array($provider, $types)) {
                 $notfound_email     = 'auth0_';
                 $notfound_email_com = '@auth0.com';
                 $name = !empty($user_profile->firstName) ? $user_profile->firstName : $user_profile->displayName;
+                $user_profile->identifier = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $user_profile->identifier);
             }
             $user_name  = $notfound_email . $user_profile->identifier;
             $user_email = $user_name . $notfound_email_com;

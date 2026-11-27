@@ -377,6 +377,7 @@
                             <div class="form-line">
                                 <input type="text" id="auth0_client_secret" name="auth0_client_secret" class="form-control" value="<?php echo (!empty($wo['config']['auth0_client_secret'])) ? $wo['config']['auth0_client_secret'] : '';?>" placeholder="Client Secret Key">
                             </div>
+                            <small class="admin-info" style="display:block;margin-top:6px;">Allowed Callback URL for Auth0 Dashboard: <code><?php echo rtrim($wo['config']['site_url'], '/'); ?>/login-with.php?provider=Auth0</code></small>
                         </div>
                         <input type="hidden" name="hash_id" value="<?php echo Wo_CreateSession();?>">
                     </form>
