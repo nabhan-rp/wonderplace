@@ -1,0 +1,41 @@
+{
+  "name": "WoWonder Social Network",
+  "short_name": "WoWonder",
+  "description": "Connect with friends and the world around you on WoWonder.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#a84849",
+  "icons": [
+    {
+      "src": "upload/photos/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "upload/photos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Home Feed",
+      "short_name": "Home",
+      "description": "View latest newsfeed",
+      "url": "./",
+      "icons": [{ "src": "upload/photos/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Messages",
+      "short_name": "Messages",
+      "description": "Check messages",
+      "url": "./messages",
+      "icons": [{ "src": "upload/photos/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
