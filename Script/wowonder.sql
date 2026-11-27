@@ -2151,9 +2151,6 @@ INSERT INTO `Wo_Langs` (`id`, `lang_key`, `type`, `english`, `arabic`, `dutch`, 
 (252, 'gender', '', 'Gender', 'الجنس', 'Geslacht', 'Genre', 'Geschlecht', 'Genere', 'Genero', 'Пол', 'Genero', 'Cinsiyet', 'लिंग', '性别', 'صنف', 'Jenis kelamin', 'Spol', 'מִין', 'লিঙ্গ', '性別', 'جنسیت', 'Kön', 'Giới tính', 'Køn', 'Kasarian', '성별'),
 (253, 'female', 'gender', 'Female', 'أنثى', 'Vrouw', 'Femelle', 'Weiblich', 'Femmina', 'Mulher', 'Женский', 'Mujer', 'Dişi', 'मादा', '女性', 'عورت', 'Perempuan', 'Žena', 'נְקֵבָה', 'মহিলা', '女性', 'مونث', 'Kvinna', 'Giống cái', 'Kvinde', 'Babae', '여성'),
 (254, 'male', 'gender', 'Male', 'ذكر', 'Man', 'Mâle', 'Männlich', 'Maschio', 'Homem', 'Мужской', 'Hombre', 'Erkek', 'पुरुष', '男性', 'مرد', 'Pria', 'Muški', 'זָכָר', 'পুরুষ', '男', 'نر', 'Manlig', 'Nam giới', 'Han', 'Lalaki', '남성'),
-(255, 'non_binary', 'gender', 'Non-binary', 'غير ثنائي', 'Non-binair', 'Non-binaire', 'Nicht-binär', 'Non-binario', 'Não-binário', 'Небинарный', 'No binario', 'İkili olmayan', 'गैर-बाइनरी', '非二元性别', 'غیر بائنری', 'Non-biner', 'Nebinarno', 'לא-בינארי', 'নন-বাইনারি', 'ノンバイナリー', 'غیر دودویی', 'Icke-binär', 'Phi nhị nguyên', 'Ikke-binær', 'Hindi-binary', '논바이너리'),
-(256, 'custom', 'gender', 'Custom', 'مخصص', 'Aangepast', 'Personnalisé', 'Benutzerdefiniert', 'Personalizzato', 'Personalizado', 'Пользовательский', 'Personalizado', 'Özel', 'कस्टम', '自定义', 'حسب ضرورت', 'Kustom', 'Prilagođeno', 'מותאם אישית', 'কাস্টম', 'カスタム', 'سفارشی', 'Anpassad', 'Tùy chỉnh', 'Brugerdefineret', 'Custom', '사용자 정의'),
-(257, 'prefer_not_to_say', 'gender', 'Prefer not to say', 'أفضل عدم التحديد', 'Liever niet zeggen', 'Préfère ne pas dire', 'Keine Angabe', 'Preferisco non dirlo', 'Prefiro não dizer', 'Предпочитаю не указывать', 'Prefiero no decirlo', 'Belirtmek istemiyorum', 'कहना पसंद नहीं करेंगे', '不想透露', 'بتانا پسند نہیں کرتے', 'Memilih tidak memberi tahu', 'Radije ne bih rekao', 'מעדיף לא לומר', 'বলতে অনিচ্ছুক', '回答しない', 'ترجیح می‌دهم نگویم', 'Föredrar att inte säga', 'Không muốn tiết lộ', 'Foretrækker ikke at oplyse', 'Mas gustong hindi sabihin', '밝히고 싶지 않음'),
 (255, 'profile_picture', '', 'Profile Picture', 'الصورة الشخصية', 'Profielfoto', 'Photo de profil', 'Profilfoto', 'Immagine del profilo', 'Imagem de Perfil', 'Профиль фото', 'Imagen de perfil', 'Profil fotoğrafı', 'प्रोफ़ाइल फोटो', '个人资料图片', 'پروفائل تصویر', 'Gambar profil', 'Profilna slika', 'תמונת פרופיל', 'প্রোফাইল ছবি', 'プロフィールの写真', 'عکس پروفایل', 'Profilbild', 'Ảnh đại diện', 'Profilbillede', 'Larawan sa Profile', '프로필 사진'),
 (256, 'result', '', 'Result', 'النتائج:', 'Resultaat:', 'Résultat:', 'Ergebnis:', 'Risultato:', 'Resultado', 'Результат:', 'Resultado:', 'Sonuç:', 'परिणाम', '结果', 'نتیجہ', 'Hasil', 'Proizlaziti', 'תוֹצָאָה', 'ফলাফল', '結果', 'نتیجه', 'Resultat', 'Kết quả', 'Resultat', 'Resulta', '결과'),
 (257, 'yes', '', 'Yes', 'نعم', 'Ja', 'Oui', 'Ja', 'Si', 'Sim', 'Да', 'Si', 'Evet', 'हाँ', '是的', 'جی ہاں', 'Ya', 'Da', 'כן', 'হ্যাঁ', 'はい', 'آره', 'Ja', 'Đúng', 'Ja', 'Oo', '예'),
@@ -4447,7 +4444,10 @@ INSERT INTO `Wo_Langs` (`id`, `lang_key`, `type`, `english`, `arabic`, `dutch`, 
 (2564, 'yearly', '', 'Yearly', 'سنوي', 'Jaarlijks', 'Annuel', 'Jährlich', 'Annuale', 'Anual', 'Ежегодно', 'Anual', 'Yıllık', 'सालाना', '每年', 'سالانہ', 'Tahunan', 'Godišnje', 'שְׁנָתִי', 'বার্ষিক', '毎年', 'سالانه', 'Årlig', 'Hàng năm', 'Årligt', 'Taon-taon', '매년'),
 (2565, 'nothing_selected', '', 'Nothing selected', 'لا شيء محدد', 'Niets geselecteerd', 'Rien de sélectionné', 'Nichts ausgewählt', 'Niente selezionato', 'Nada selecionado', 'Ничего не выбрано', 'Nada seleccionado', 'Hiçbir şey seçilmedi', 'कुछ भी चयनित नहीं', '未选择任何内容', 'کچھ بھی منتخب نہیں کیا گیا۔', 'Tidak ada yang dipilih', 'Ništa nije odabrano', 'שום דבר לא נבחר', 'কিছুই নির্বাচন করা হয়নি', '何も選択されていません', 'چیزی انتخاب نشده است', 'Inget valt', 'Không có gì được chọn', 'Intet valgt', 'Walang napili', '선택한 항목이 없습니다.'),
 (2566, 'select_all', '', 'Select All', 'اختر الكل', 'Selecteer alles', 'Tout sélectionner', 'Wählen Sie Alle', 'Seleziona tutto', 'Selecionar tudo', 'Выбрать все', 'Seleccionar todo', 'Hepsini seç', 'सबका चयन करें', '全选', 'تمام منتخب کریں', 'Pilih Semua', 'Odaberi sve', 'בחר הכל', 'সব নির্বাচন করুন', 'すべて選択', 'انتخاب همه', 'Välj alla', 'Chọn tất cả', 'Vælg alle', 'Piliin lahat', '모두 선택'),
-(2567, 'deselect_all', '', 'Deselect All', 'الغاء تحديد الكل', 'Deselecteer alles', 'Tout déselectionner', 'Alle abwählen', 'Deselezionare tutto', 'Desmarcar todos', 'Убрать выделение со всего', 'Deseleccionar todo', 'Hiçbirini seçme', 'सबको अचयनित करो', '取消全选', 'سبھی کو غیر منتخب کریں۔', 'Batalkan pilihan Semua', 'Odznači sve', 'הסר סימון מהכל', 'সব গুলো অনির্বাচিত কর', 'すべての選択を解除', 'همه را لغو انتخاب کنید', 'Avmarkera alla', 'Bỏ chọn tất cả', 'Fravælg alle', 'Alisin sa pagkakapili ang Lahat', '모두 선택 취소');
+(2567, 'deselect_all', '', 'Deselect All', 'الغاء تحديد الكل', 'Deselecteer alles', 'Tout déselectionner', 'Alle abwählen', 'Deselezionare tutto', 'Desmarcar todos', 'Убрать выделение со всего', 'Deseleccionar todo', 'Hiçbirini seçme', 'सबको अचयनित करो', '取消全选', 'سبھی کو غیر منتخب کریں۔', 'Batalkan pilihan Semua', 'Odznači sve', 'הסר סימון מהכל', 'সব গুলো অনির্বাচিত কর', 'すべての選択を解除', 'همه را لغو انتخاب کنید', 'Avmarkera alla', 'Bỏ chọn tất cả', 'Fravælg alle', 'Alisin sa pagkakapili ang Lahat', '모두 선택 취소'),
+(2568, 'non_binary', 'gender', 'Non-binary', 'غير ثنائي', 'Non-binair', 'Non-binaire', 'Nicht-binär', 'Non-binario', 'Não-binário', 'Небинарный', 'No binario', 'İkili olmayan', 'गैर-बाइनरी', '非二元性别', 'غیر بائنری', 'Non-biner', 'Nebinarno', 'לא-בינארי', 'নন-বাইনারি', 'ノンバイナリー', 'غیر دودویی', 'Icke-binär', 'Phi nhị nguyên', 'Ikke-binær', 'Hindi-binary', '논바이너리'),
+(2569, 'custom', 'gender', 'Custom', 'مخصص', 'Aangepast', 'Personnalisé', 'Benutzerdefiniert', 'Personalizzato', 'Personalizado', 'Пользовательский', 'Personalizado', 'Özel', 'कस्टम', '自定义', 'حسب ضرورت', 'Kustom', 'Prilagođeno', 'מותאם אישית', 'কাস্টম', 'カスタム', 'سفارشی', 'Anpassad', 'Tùy chỉnh', 'Brugerdefineret', 'Custom', '사용자 정의'),
+(2570, 'prefer_not_to_say', 'gender', 'Prefer not to say', 'أفضل عدم التحديد', 'Liever niet zeggen', 'Préfère ne pas dire', 'Keine Angabe', 'Preferisco non dirlo', 'Prefiro não dizer', 'Предпочитаю не указывать', 'Prefiero no decirlo', 'Belirtmek istemiyorum', 'कहना पसंद नहीं करेंगे', '不想透露', 'بتانا پسند نہیں کرتے', 'Memilih tidak memberi tahu', 'Radije ne bih rekao', 'מעדיף לא לומר', 'বলতে অনিচ্ছুক', '回答しない', 'ترجیح می‌دهم نگویم', 'Föredrar att inte säga', 'Không muốn tiết lộ', 'Foretrækker ikke at oplyse', 'Mas gustong hindi sabihin', '밝히고 싶지 않음');
 
 -- --------------------------------------------------------
 
@@ -7625,7 +7625,7 @@ ALTER TABLE `Wo_Comment_Replies_Wonders`
 -- AUTO_INCREMENT for table `Wo_Config`
 --
 ALTER TABLE `Wo_Config`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=576;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=580;
 
 --
 -- AUTO_INCREMENT for table `Wo_CustomPages`
@@ -7829,7 +7829,7 @@ ALTER TABLE `Wo_LangIso`
 -- AUTO_INCREMENT for table `Wo_Langs`
 --
 ALTER TABLE `Wo_Langs`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2568;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2571;
 
 --
 -- AUTO_INCREMENT for table `Wo_Likes`
