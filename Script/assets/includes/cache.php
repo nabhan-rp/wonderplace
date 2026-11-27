@@ -71,10 +71,16 @@ class Cache {
     }
 }
 
+if (!function_exists('Wo_SystemCacheDir')) {
+    function Wo_SystemCacheDir() {
+        return dirname(__DIR__, 2) . '/cache/system';
+    }
+}
+
 if (!function_exists('Wo_SystemCacheGet')) {
     function Wo_SystemCacheGet($key, $ttl = 300) {
         $safeKey = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $key);
-        $file    = 'cache/system/' . $safeKey . '.ser';
+        $file    = Wo_SystemCacheDir() . '/' . $safeKey . '.ser';
         if (!is_file($file)) {
             return null;
         }
@@ -95,15 +101,16 @@ if (!function_exists('Wo_SystemCacheGet')) {
 
 if (!function_exists('Wo_SystemCacheSet')) {
     function Wo_SystemCacheSet($key, $data) {
-        $safeKey = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $key);
-        $dir     = 'cache/system';
+        $safeKey  = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $key);
+        $dir      = Wo_SystemCacheDir();
+        $cacheDir = dirname($dir);
         if (!is_dir($dir)) {
             $oldmask = umask(0);
             @mkdir($dir, 0755, true);
             @umask($oldmask);
         }
-        if (!file_exists('cache/.htaccess')) {
-            @file_put_contents('cache/.htaccess', 'deny from all');
+        if (!file_exists($cacheDir . '/.htaccess')) {
+            @file_put_contents($cacheDir . '/.htaccess', 'deny from all');
         }
         $file    = $dir . '/' . $safeKey . '.ser';
         $payload = serialize($data);
@@ -122,7 +129,7 @@ if (!function_exists('Wo_SystemCacheSet')) {
 if (!function_exists('Wo_SystemCacheClear')) {
     function Wo_SystemCacheClear($prefix = '') {
         $safePrefix = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $prefix);
-        $pattern    = 'cache/system/' . $safePrefix . '*.ser';
+        $pattern    = Wo_SystemCacheDir() . '/' . $safePrefix . '*.ser';
         $files      = @glob($pattern);
         if (is_array($files)) {
             foreach ($files as $f) {
