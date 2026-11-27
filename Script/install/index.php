@@ -74,6 +74,7 @@ if (!empty($_POST['install'])) {
       if (!file_exists($filename) || !($lines = file($filename))) {
           $ServerErrors[] = "SQL file wowonder.sql not found or unreadable.";
       } else {
+          @mysqli_query($con, "SET FOREIGN_KEY_CHECKS = 0;");
           foreach ($lines as $line) {
              if (substr($line, 0, 2) == '--' || trim($line) == '') {
                 continue;
@@ -82,6 +83,9 @@ if (!empty($_POST['install'])) {
              if (substr(trim($line), -1, 1) == ';') {
                 $trimmed_query = trim($templine);
                 if ($trimmed_query !== '') {
+                   if (preg_match('/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?([a-zA-Z0-9_]+)`?/i', $trimmed_query, $tbl_match)) {
+                      @mysqli_query($con, "DROP TABLE IF EXISTS `" . $tbl_match[1] . "`;");
+                   }
                    $res = mysqli_query($con, $trimmed_query);
                    if (!$res) {
                       $sql_error = mysqli_errno($con) . ': ' . mysqli_error($con);
@@ -93,6 +97,7 @@ if (!empty($_POST['install'])) {
                 $templine = '';
              }
           }
+          @mysqli_query($con, "SET FOREIGN_KEY_CHECKS = 1;");
       }
       if ($query) {
           $can = 0;
@@ -116,38 +121,59 @@ if (!empty($_POST['install'])) {
              @mysqli_query($con, "DROP TABLE IF EXISTS Wo_Users");
              $ServerErrors[] = "Error found while installing, please contact us.";
           } else {
+             @mysqli_autocommit($con, true);
+             @mysqli_query($con, "SET AUTOCOMMIT = 1;");
+             $clean_site_name  = trim($_POST['siteName']);
+             $clean_site_title = trim($_POST['siteTitle']);
+             $clean_site_email = trim($_POST['siteEmail']);
+             $clean_admin_user = trim($_POST['admin_username']);
+             $clean_site_url   = rtrim(trim($_POST['site_url']), '/');
+
              $query_one = mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, '1'). "' WHERE `name` = 'is_ok'");
              $query_one = mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, md5(microtime())). "' WHERE `name` = 'widnows_app_api_id'");
              $query_one = mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, md5(time())). "' WHERE `name` = 'widnows_app_api_key'");
-             $query_one  = mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, $_POST['siteName']). "' WHERE `name` = 'siteName'");
-             $query_one .= mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, $_POST['siteTitle']). "' WHERE `name` = 'siteTitle'");
-             $query_one .= mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, $_POST['siteEmail']). "' WHERE `name` = 'siteEmail'");
+             $query_one  = mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, $clean_site_name). "' WHERE `name` = 'siteName'");
+             $query_one .= mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, $clean_site_title). "' WHERE `name` = 'siteTitle'");
+             $query_one .= mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, $clean_site_email). "' WHERE `name` = 'siteEmail'");
 
+             $admin_pass_hash = password_hash($_POST['admin_password'], PASSWORD_BCRYPT);
              $query_onde = mysqli_query($con, "INSERT INTO `Wo_Users` (
               `username`,`password`, `email`, `admin`, `active`, `verified`, `registered`, `start_up`, `start_up_info`, `startup_follow`, `startup_image`, `joined`)
-              VALUES ('" . mysqli_real_escape_string($con, $_POST['admin_username']). "', '" . mysqli_real_escape_string($con, sha1($_POST['admin_password'])) . "','" . mysqli_real_escape_string($con, $_POST['siteEmail']) . "'
+              VALUES ('" . mysqli_real_escape_string($con, $clean_admin_user). "', '" . mysqli_real_escape_string($con, $admin_pass_hash) . "','" . mysqli_real_escape_string($con, $clean_site_email) . "'
                   ,'1', '1', '1', '00/0000', '1', '1', '1', '1', '" . time() . "')");
+             @mysqli_commit($con);
+             if (!$query_onde) {
+                $ServerErrors[] = "Failed to create admin user: " . mysqli_error($con);
+             }
              //$_SESSION['user_id'] = Wo_CreateLoginSession(1);
              if (function_exists('apache_get_modules')) {
                if (!in_array('mod_rewrite', apache_get_modules())) {
                   $query_one .= mysqli_query($con, "UPDATE `Wo_Config` SET `value` = '" . mysqli_real_escape_string($con, '0'). "' WHERE `name` = 'seoLink'");
                }
              }
+             @mysqli_commit($con);
+             foreach ((array) @glob('../cache/system/*.ser') as $stale_cache) {
+                @unlink($stale_cache);
+             }
+             foreach ((array) @glob('../cache/users/*') as $stale_ucache) {
+                if (is_file($stale_ucache)) { @unlink($stale_ucache); }
+             }
 
-             $keyLength = 20;
-             $siteEncryptKey = bin2hex(random_bytes($keyLength));
-             $purchase_code_val = trim($_POST['purshase_code']);
+             if (empty($ServerErrors)) {
+                $keyLength = 20;
+                $siteEncryptKey = bin2hex(random_bytes($keyLength));
+                $purchase_code_val = trim($_POST['purshase_code']);
 
-             $node_content = json_encode(array(
-                 'sql_db_host' => $raw_host,
-                 'sql_db_user' => $_POST['sql_user'],
-                 'sql_db_pass' => $_POST['sql_pass'],
-                 'sql_db_name' => $_POST['sql_name'],
-                 'site_url' => $_POST['site_url'],
-                 'purchase_code' => $purchase_code_val
-             ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                $node_content = json_encode(array(
+                    'sql_db_host' => $raw_host,
+                    'sql_db_user' => $_POST['sql_user'],
+                    'sql_db_pass' => $_POST['sql_pass'],
+                    'sql_db_name' => $_POST['sql_name'],
+                    'site_url' => $clean_site_url,
+                    'purchase_code' => $purchase_code_val
+                ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 
-             $file_content =
+                $file_content =
 "<?php
 // +------------------------------------------------------------------------+
 // | @author Deen Doughouz (DoughouzForest)
@@ -168,7 +194,7 @@ if (!empty($_POST['install'])) {
 \$sql_db_name = " . var_export($_POST['sql_name'], true) . ";
 
 // Site URL
-\$site_url = " . var_export($_POST['site_url'], true) . "; // e.g (http://example.com)
+\$site_url = " . var_export($clean_site_url, true) . "; // e.g (http://example.com)
 
 \$auto_redirect = true;
 
@@ -181,17 +207,18 @@ if (function_exists('mysqli_report')) { mysqli_report(MYSQLI_REPORT_OFF); }
 \$siteEncryptKey = " . var_export($siteEncryptKey, true) . "; // Your site encrypt key, don't give it to anyone.
 ?>";
 
-             $config_file = file_put_contents($config_file_name, $file_content);
-             $node_file = file_put_contents($node_file_name, $node_content);
-             if (file_exists('../htaccess.txt')) {
-               $htaccess = @file_put_contents('../.htaccess', file_get_contents('../htaccess.txt'));
-             }
-             if ($config_file !== false && $node_file !== false) {
-               @chmod("../upload", 0755);
-               @chmod("../cache", 0755);
-               $success = 'WoWonder successfully installed, please wait ..';
-             } else {
-               $ServerErrors[] = "Failed to write config.php or nodejs/config.json.";
+                $config_file = file_put_contents($config_file_name, $file_content);
+                $node_file = file_put_contents($node_file_name, $node_content);
+                if (file_exists('../htaccess.txt')) {
+                  $htaccess = @file_put_contents('../.htaccess', file_get_contents('../htaccess.txt'));
+                }
+                if ($config_file !== false && $node_file !== false) {
+                  @chmod("../upload", 0755);
+                  @chmod("../cache", 0755);
+                  $success = 'WoWonder successfully installed, please wait ..';
+                } else {
+                  $ServerErrors[] = "Failed to write config.php or nodejs/config.json.";
+                }
              }
           }
       } else if (empty($ServerErrors)) {
