@@ -3235,6 +3235,36 @@ if ($f == 'admin_setting' AND (Wo_IsAdmin() || Wo_IsModerator())) {
             }
         }
         foreach ($_POST as $key => $value) {
+            if ($key === 'hash_id') {
+                continue;
+            }
+            $vz_allowed_new_keys = array(
+                's3_api_endpoint',
+                'cf_email_account_id',
+                'cf_email_api_token',
+                'captcha_provider',
+                'turnstile_site_key',
+                'turnstile_secret_key',
+            );
+            if (in_array($key, array('cf_email_api_token', 'turnstile_secret_key'), true)) {
+                $value = trim((string) $value);
+                if ($value === '' && !empty($wo['config'][$key])) {
+                    $saveSetting = true;
+                    continue;
+                }
+            }
+            if (in_array($key, $vz_allowed_new_keys, true) && !array_key_exists($key, $wo['config'])) {
+                $safe_cfg_name = Wo_Secure($key);
+                $chk_cfg       = mysqli_query($sqlConnect, "SELECT `id` FROM " . T_CONFIG . " WHERE `name` = '{$safe_cfg_name}' LIMIT 1");
+                if (!$chk_cfg || mysqli_num_rows($chk_cfg) == 0) {
+                    mysqli_query($sqlConnect, "INSERT INTO " . T_CONFIG . " (`name`, `value`) VALUES ('{$safe_cfg_name}', '')");
+                }
+                $config[$key]       = '';
+                $wo['config'][$key] = '';
+                if (function_exists('Wo_SystemCacheClear')) {
+                    Wo_SystemCacheClear('wo_config');
+                }
+            }
             if (!empty($value) && in_array($key, $wo['encryptedKeys'])) {
                 $value = '$Ap1_'.openssl_encrypt($value, "AES-128-ECB", $siteEncryptKey);
             }
@@ -3523,25 +3553,11 @@ if ($f == 'admin_setting' AND (Wo_IsAdmin() || Wo_IsModerator())) {
                 if ($key == 'smtp_password') {
                     $value = openssl_encrypt($value, "AES-128-ECB", 'mysecretkey1234');
                 }
-                if ($key == 'cf_email_api_token' && $value !== '') {
-                    $value = openssl_encrypt($value, "AES-128-ECB", 'mysecretkey1234');
+                if (in_array($key, array('cf_email_api_token', 'turnstile_secret_key'), true) && $value !== '') {
+                    $value = 'vzenc:' . openssl_encrypt($value, "AES-128-ECB", 'mysecretkey1234');
                 }
-                $vz_allowed_new_keys = array(
-                    's3_api_endpoint',
-                    'cf_email_account_id',
-                    'cf_email_api_token',
-                    'captcha_provider',
-                    'turnstile_site_key',
-                    'turnstile_secret_key',
-                );
-                if (in_array($key, $vz_allowed_new_keys, true) && !array_key_exists($key, $config)) {
-                    $safe_cfg_name  = Wo_Secure($key);
-                    $safe_cfg_value = mysqli_real_escape_string($sqlConnect, $value);
-                    $inserted_cfg   = mysqli_query($sqlConnect, "INSERT INTO " . T_CONFIG . " (`name`, `value`) VALUES ('{$safe_cfg_name}', '{$safe_cfg_value}')");
-                    if ($inserted_cfg) {
-                        $config[$key]       = $value;
-                        $wo['config'][$key] = $value;
-                    }
+                if (in_array($key, array('cf_email_account_id', 's3_api_endpoint'), true)) {
+                    $value = trim((string) $value);
                 }
                 // if ($key == 'two_factor_type' && $wo['config']['two_factor_type'] != $value) {
                 //     $db->where('two_factor_verified',1)->update(T_USERS,array('two_factor_email_verified' => 0,
@@ -4102,6 +4118,11 @@ if ($f == 'admin_setting' AND (Wo_IsAdmin() || Wo_IsModerator())) {
             'return' => 'debug',
         );
         $send_message      = Wo_SendMessage($send_message_data);
+        if (is_string($send_message) && $send_message !== '') {
+            header("Content-type: text/plain; charset=utf-8");
+            echo $send_message;
+            exit();
+        }
         
         header("Content-type: application/json");
         exit();

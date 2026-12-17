@@ -899,6 +899,20 @@ function Wo_TestCloud() {
 function Wo_TestS3() {
 	$('form.general-settings').find('.btn-success').text('Please wait..');
     $('.general-settings-alert').empty();
+    var hash_id = $('input[name=hash_id]').val();
+    var syncData = {
+        hash_id: hash_id,
+        bucket_name: $('#bucket_name').val(),
+        amazone_s3_key: $('#amazone_s3_key').val(),
+        s3_api_endpoint: $('#s3_api_endpoint').val(),
+        amazon_endpoint: $('input[name=amazon_endpoint]').val(),
+        region: $('#region').val()
+    };
+    var s3Secret = $.trim($('#amazone_s3_s_key').val());
+    if (s3Secret !== '') {
+        syncData.amazone_s3_s_key = s3Secret;
+    }
+    $.post(Wo_Ajax_Requests_File() + '?f=admin_setting&s=update_general_setting', syncData).always(function () {
 	$.get(Wo_Ajax_Requests_File(), {f:'admin_setting', s: 'test_s3'}, function (data) {
 		if (data.status == 200) {
             $('.general-settings-alert').html('<div class="alert alert-success"><i class="fa fa-check"></i> Connection established!</div>');
@@ -928,6 +942,7 @@ function Wo_TestS3() {
 		}
 		$('form.general-settings').find('.btn-success').text('Test & Verify Connection');
 	});
+    });
 }
 
 function Wo_TestSpaces() {
@@ -1052,7 +1067,7 @@ $(function() {
         });
     });
 	
-    $('input[type=text], input[type=number]').on('input', delay(function() {
+    $('input[type=text], input[type=number], input[type=password]').on('input change', delay(function() {
             clearTimeout(setTimeOutColor);
             var thisElement = $(this);
             var configName = thisElement.attr('name');

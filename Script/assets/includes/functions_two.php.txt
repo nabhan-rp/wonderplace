@@ -5206,12 +5206,28 @@ function Wo_WrapVzRichEmailHtml($subject, $body, $from_email, $site_name = 'Wond
         . '</div></body></html>';
 }
 function Wo_DecryptCfEmailToken($raw_token) {
+    global $siteEncryptKey;
+    if (function_exists('Wo_DecryptVzSecret')) {
+        return Wo_DecryptVzSecret($raw_token);
+    }
     $raw_token = trim((string) $raw_token);
     if ($raw_token === '') {
         return '';
     }
-    $decrypted = function_exists('getSMTPPassword') ? getSMTPPassword($raw_token) : @openssl_decrypt($raw_token, "AES-128-ECB", "mysecretkey1234");
-    if (is_string($decrypted) && trim($decrypted) !== '') {
+    if (strpos($raw_token, 'vzenc:') === 0) {
+        $cipher = substr($raw_token, 6);
+        $dec    = @openssl_decrypt($cipher, "AES-128-ECB", "mysecretkey1234");
+        return (is_string($dec) && $dec !== '') ? trim($dec) : '';
+    }
+    if (strpos($raw_token, '$Ap1_') !== false && !empty($siteEncryptKey)) {
+        $tx  = str_replace('$Ap1_', '', $raw_token);
+        $dec = @openssl_decrypt($tx, "AES-128-ECB", $siteEncryptKey);
+        if (is_string($dec) && trim($dec) !== '') {
+            $raw_token = trim($dec);
+        }
+    }
+    $decrypted = @openssl_decrypt($raw_token, "AES-128-ECB", "mysecretkey1234");
+    if (is_string($decrypted) && trim($decrypted) !== '' && preg_match('/^[\x20-\x7E]+$/', $decrypted)) {
         return trim($decrypted);
     }
     return $raw_token;
@@ -5240,14 +5256,35 @@ function Wo_SendMessage($data = array()) {
         exit();
     }
     if (!empty($wo["config"]["smtp_or_mail"]) && $wo["config"]["smtp_or_mail"] == "cloudflare") {
+        $is_debug = (!empty($data["return"]) && $data["return"] === "debug");
         $cf_account_id = !empty($wo["config"]["cf_email_account_id"])
             ? trim((string) $wo["config"]["cf_email_account_id"])
             : "3675a7a5e4752b202c948cdc7a168efe";
+        if ($cf_account_id !== "" && preg_match('/\b([a-f0-9]{32})\b/i', $cf_account_id, $acc_match)) {
+            $cf_account_id = $acc_match[1];
+        }
         $cf_api_token = !empty($wo["config"]["cf_email_api_token"])
             ? Wo_DecryptCfEmailToken($wo["config"]["cf_email_api_token"])
             : "";
+        $cf_api_token = trim((string) preg_replace('/^Bearer\s+/i', '', $cf_api_token));
         if ($cf_account_id === "" || $cf_api_token === "") {
+            if ($is_debug) {
+                return "[Cloudflare Email Sending REST API Debug]\n"
+                    . "Status     : Configuration Error\n"
+                    . "Account ID : " . ($cf_account_id !== "" ? $cf_account_id : "(missing)") . "\n"
+                    . "API Token  : " . ($cf_api_token !== "" ? "(present)" : "(missing in wo['config']['cf_email_api_token'])") . "\n"
+                    . "Hint       : Re-enter and save your Cloudflare Email Sending API Token, then retry.";
+            }
             return !empty($data["return"]) ? "Cloudflare Email Sending API token or Account ID is missing." : false;
+        }
+        $to_addr = trim((string) $data["to_email"]);
+        if ($to_addr === "" || !filter_var($to_addr, FILTER_VALIDATE_EMAIL)) {
+            if ($is_debug) {
+                return "[Cloudflare Email Sending REST API Debug]\n"
+                    . "Status     : Invalid Recipient\n"
+                    . "To         : " . ($to_addr !== "" ? $to_addr : "(empty)");
+            }
+            return !empty($data["return"]) ? "Invalid or empty recipient email address." : false;
         }
         $candidate_from = trim((string) $data["from_email"]);
         $site_default   = !empty($wo["config"]["siteEmail"]) ? trim((string) $wo["config"]["siteEmail"]) : "";
@@ -5258,8 +5295,11 @@ function Wo_SendMessage($data = array()) {
         } else {
             $cf_from_email = "social@noreply.vz.gay";
         }
-        $site_name    = !empty($wo["config"]["siteName"]) ? trim((string) $wo["config"]["siteName"]) : "Wonderplace";
-        $cf_from_name = !empty($data["from_name"]) ? trim((string) $data["from_name"]) : $site_name;
+        $site_name    = !empty($wo["config"]["siteName"]) ? trim(html_entity_decode((string) $wo["config"]["siteName"], ENT_QUOTES, "UTF-8")) : "Wonderplace";
+        if ($site_name === "") {
+            $site_name = "Wonderplace";
+        }
+        $cf_from_name = !empty($data["from_name"]) ? trim(html_entity_decode((string) $data["from_name"], ENT_QUOTES, "UTF-8")) : $site_name;
         $raw_body     = (string) $data["message_body"];
         $rich_html    = Wo_WrapVzRichEmailHtml($subject, $raw_body, $cf_from_email, $site_name);
         $plain_text   = trim((string) preg_replace("/\n{3,}/", "\n\n", html_entity_decode(strip_tags(str_ireplace(array("<br>", "<br/>", "<br />", "</p>", "</div>", "</tr>"), "\n", $raw_body)), ENT_QUOTES, "UTF-8")));
@@ -5268,11 +5308,10 @@ function Wo_SendMessage($data = array()) {
         }
 
         $payload = array(
-            "from" => array(
-                "address" => $cf_from_email,
-                "name"    => $cf_from_name,
-            ),
-            "to"      => array(trim((string) $data["to_email"])),
+            "from" => ($cf_from_name !== ""
+                ? array("address" => $cf_from_email, "name" => $cf_from_name)
+                : $cf_from_email),
+            "to"      => $to_addr,
             "subject" => (string) $subject,
             "html"    => $rich_html,
             "text"    => $plain_text,
@@ -5301,6 +5340,21 @@ function Wo_SendMessage($data = array()) {
         $curl_err  = curl_error($ch);
         curl_close($ch);
 
+        if ($is_debug) {
+            $tok_len    = strlen($cf_api_token);
+            $tok_masked = $tok_len > 10 ? (substr($cf_api_token, 0, 4) . "..." . substr($cf_api_token, -4)) : "****";
+            return "[Cloudflare Email Sending REST API Debug]\n"
+                . "Endpoint   : " . $endpoint . "\n"
+                . "Account ID : " . $cf_account_id . "\n"
+                . "Token      : Bearer " . $tok_masked . " (len=" . $tok_len . ")\n"
+                . "From       : " . ($cf_from_name !== "" ? $cf_from_name . " <" . $cf_from_email . ">" : $cf_from_email) . "\n"
+                . "To         : " . $to_addr . "\n"
+                . "Subject    : " . (string) $subject . "\n"
+                . "HTTP Code  : " . $http_code . "\n"
+                . "cURL Error : " . ($curl_err !== "" ? $curl_err : "none") . "\n"
+                . "Response   : " . ($raw_resp !== false ? (string) $raw_resp : "(false)");
+        }
+
         if ($curl_err !== "" || $raw_resp === false) {
             return !empty($data["return"]) ? ("Cloudflare Email Sending cURL error: " . $curl_err) : false;
         }
@@ -5310,7 +5364,8 @@ function Wo_SendMessage($data = array()) {
         }
         $err_msg = "Cloudflare Email Sending HTTP " . $http_code;
         if (is_array($decoded) && !empty($decoded["errors"][0]["message"])) {
-            $err_msg .= ": " . $decoded["errors"][0]["message"];
+            $err_code = isset($decoded["errors"][0]["code"]) ? (" [" . $decoded["errors"][0]["code"] . "]") : "";
+            $err_msg .= $err_code . ": " . $decoded["errors"][0]["message"];
         }
         return !empty($data["return"]) ? $err_msg : false;
     }

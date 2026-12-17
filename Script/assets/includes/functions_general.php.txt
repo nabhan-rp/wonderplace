@@ -150,6 +150,30 @@ function Wo_InjectVzEcosystemNav($page_url, $page_content) {
     }
     return $page_content;
 }
+function Wo_DecryptVzSecret($raw_secret) {
+    global $siteEncryptKey;
+    $raw_secret = trim((string) $raw_secret);
+    if ($raw_secret === '') {
+        return '';
+    }
+    if (strpos($raw_secret, 'vzenc:') === 0) {
+        $cipher = substr($raw_secret, 6);
+        $dec    = @openssl_decrypt($cipher, 'AES-128-ECB', 'mysecretkey1234');
+        return (is_string($dec) && $dec !== '') ? trim($dec) : '';
+    }
+    if (strpos($raw_secret, '$Ap1_') !== false && !empty($siteEncryptKey)) {
+        $tx  = str_replace('$Ap1_', '', $raw_secret);
+        $dec = @openssl_decrypt($tx, 'AES-128-ECB', $siteEncryptKey);
+        if (is_string($dec) && trim($dec) !== '') {
+            $raw_secret = trim($dec);
+        }
+    }
+    $legacy_dec = @openssl_decrypt($raw_secret, 'AES-128-ECB', 'mysecretkey1234');
+    if (is_string($legacy_dec) && trim($legacy_dec) !== '' && preg_match('/^[\x20-\x7E]+$/', $legacy_dec)) {
+        return trim($legacy_dec);
+    }
+    return $raw_secret;
+}
 function Wo_IsTurnstileEnabled() {
     global $wo;
     if (empty($wo['config']['reCaptcha']) || $wo['config']['reCaptcha'] == 0) {
@@ -159,7 +183,7 @@ function Wo_IsTurnstileEnabled() {
     if ($provider === 'turnstile') {
         return true;
     }
-    if ($provider === '' && !empty($wo['config']['turnstile_site_key']) && !empty($wo['config']['turnstile_secret_key'])) {
+    if ($provider === '' && !empty($wo['config']['turnstile_site_key']) && Wo_DecryptVzSecret(!empty($wo['config']['turnstile_secret_key']) ? $wo['config']['turnstile_secret_key'] : '') !== '') {
         return true;
     }
     return false;
@@ -185,7 +209,7 @@ function Wo_VerifyCaptcha($post_data, $expected_action = '') {
             return false;
         }
         $secret = !empty($wo['config']['turnstile_secret_key'])
-            ? trim((string) $wo['config']['turnstile_secret_key'])
+            ? Wo_DecryptVzSecret($wo['config']['turnstile_secret_key'])
             : (!empty($wo['config']['recaptcha_secret_key']) ? trim((string) $wo['config']['recaptcha_secret_key']) : '');
         if ($secret === '') {
             return false;

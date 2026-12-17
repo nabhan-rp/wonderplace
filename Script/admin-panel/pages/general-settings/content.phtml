@@ -444,7 +444,10 @@
                         <div class="form-group form-float">
                             <div class="form-line">
                                 <label class="form-label">Cloudflare Turnstile Secret Key</label>
-                                <input type="text" id="turnstile_secret_key" name="turnstile_secret_key" class="form-control" value="<?php echo (!empty($wo['config']['turnstile_secret_key']) ? $wo['config']['turnstile_secret_key'] : '');?>" placeholder="0x4AAAAAAA...">
+                                <?php if (!empty($wo['config']['turnstile_secret_key'])) { ?>
+                                    <div class="alert alert-danger alert_turnstile_secret_key" role="alert">The secret key is not showing due security reasons, you can still overwrite the current one.</div>
+                                <?php } ?>
+                                <input type="password" id="turnstile_secret_key" name="turnstile_secret_key" class="form-control" value="" placeholder="<?php echo !empty($wo['config']['turnstile_secret_key']) ? '•••••••••••••••• (Saved — paste new secret key to overwrite)' : '0x4AAAAAAA...'; ?>" autocomplete="new-password">
                             </div>
                         </div>
                         <div class="form-group form-float">
@@ -620,10 +623,13 @@ $(function() {
             }, 2000);
         });
     });
-    $('input[type=text], input[type=number] , textarea').on('input', delay(function() {
+    $('input[type=text], input[type=number], input[type=password], textarea').on('input change', delay(function() {
             clearTimeout(setTimeOutColor);
             var thisElement = $(this);
             var configName = thisElement.attr('name');
+            if (configName === 'turnstile_secret_key' && $.trim(this.value) === '') {
+                return;
+            }
             var hash_id = $('input[name=hash_id]').val();
             var objData = {};
             objData[configName] = this.value;
