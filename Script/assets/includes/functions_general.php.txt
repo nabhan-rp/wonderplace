@@ -355,6 +355,571 @@ function Wo_BuildS3ClientConfig() {
         'is_r2'  => $is_r2,
     );
 }
+function Wo_CfWorkersAiTextCatalog() {
+    return array(
+        '@cf/meta/llama-3.1-8b-instruct-fast' => array(
+            'label'  => 'Llama 3.1 8B Instruct Fast (Default · Cepat & Hemat)',
+            'group'  => 'fast',
+            'format' => 'chat',
+        ),
+        '@cf/ibm-granite/granite-4.0-h-micro' => array(
+            'label'  => 'IBM Granite 4.0 H Micro (Ultra Hemat Neuron)',
+            'group'  => 'fast',
+            'format' => 'chat',
+        ),
+        '@cf/meta/llama-4-scout-17b-16e-instruct' => array(
+            'label'  => 'Llama 4 Scout 17B (131K Konteks)',
+            'group'  => 'fast',
+            'format' => 'chat',
+        ),
+        '@cf/google/gemma-4-26b-a4b-it' => array(
+            'label'  => 'Gemma 4 26B A4B IT (Editorial & Bahasa Halus)',
+            'group'  => 'fast',
+            'format' => 'chat',
+        ),
+        '@cf/google/gemma-3-12b-it' => array(
+            'label'  => 'Gemma 3 12B IT (Ringan Multilingual)',
+            'group'  => 'fast',
+            'format' => 'chat',
+        ),
+        '@cf/mistralai/mistral-small-3.1-24b-instruct' => array(
+            'label'  => 'Mistral Small 3.1 24B Instruct (Terstruktur)',
+            'group'  => 'fast',
+            'format' => 'chat',
+        ),
+        '@cf/openai/gpt-oss-20b' => array(
+            'label'  => 'OpenAI GPT-OSS 20B (128K · Responses API)',
+            'group'  => 'fast',
+            'format' => 'responses',
+        ),
+        '@cf/meta/llama-3.3-70b-instruct-fp8-fast' => array(
+            'label'  => 'Llama 3.3 70B Instruct FP8 Fast (Sintesis Mendalam)',
+            'group'  => 'reasoning',
+            'format' => 'chat',
+        ),
+        '@cf/deepseek-ai/deepseek-v4.1-flash-1017' => array(
+            'label'  => 'DeepSeek V4.1 Flash (1M Konteks · Penalaran)',
+            'group'  => 'reasoning',
+            'format' => 'chat',
+        ),
+        '@cf/qwen/qwen3.8-27b' => array(
+            'label'  => 'Qwen 3.8 27B (262K · STEM & Analitik)',
+            'group'  => 'reasoning',
+            'format' => 'chat',
+        ),
+        '@cf/openai/gpt-oss-120b' => array(
+            'label'  => 'OpenAI GPT-OSS 120B (Frontier · Responses API)',
+            'group'  => 'reasoning',
+            'format' => 'responses',
+        ),
+        '@cf/zai-org/glm-5.3' => array(
+            'label'  => 'GLM 5.3 (1M+ Konteks · Analitik & Terstruktur)',
+            'group'  => 'reasoning',
+            'format' => 'chat',
+        ),
+    );
+}
+function Wo_CfWorkersAiImageCatalog() {
+    return array(
+        '@cf/black-forest-labs/flux-1-schnell' => array(
+            'label'  => 'FLUX.1 Schnell (Cepat · Default)',
+            'format' => 'json_b64',
+            'mime'   => 'image/jpeg',
+        ),
+        '@cf/bytedance/stable-diffusion-xl-lightning' => array(
+            'label'  => 'SDXL Lightning (Ultra Cepat)',
+            'format' => 'binary',
+            'mime'   => 'image/png',
+        ),
+        '@cf/stabilityai/stable-diffusion-xl-base-1.0' => array(
+            'label'  => 'Stable Diffusion XL Base 1.0 (Kualitas Detail)',
+            'format' => 'binary',
+            'mime'   => 'image/png',
+        ),
+        '@cf/lykon/dreamshaper-8-lcm' => array(
+            'label'  => 'DreamShaper 8 LCM (Ilustrasi Cepat)',
+            'format' => 'binary',
+            'mime'   => 'image/png',
+        ),
+        '@cf/black-forest-labs/flux-2-klein-4b' => array(
+            'label'  => 'FLUX.2 Klein 4B (Ringan)',
+            'format' => 'json_b64',
+            'mime'   => 'image/jpeg',
+        ),
+        '@cf/black-forest-labs/flux-2-klein-9b' => array(
+            'label'  => 'FLUX.2 Klein 9B (Detail Tinggi)',
+            'format' => 'json_b64',
+            'mime'   => 'image/jpeg',
+        ),
+    );
+}
+function Wo_CfWorkersAiNormalizeModelId($model_id) {
+    $clean = trim((string) $model_id);
+    if ($clean === '') {
+        return '';
+    }
+    $migrations = array(
+        '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b' => '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+        '@cf/qwen/qwq-32b'                             => '@cf/qwen/qwen3.8-27b',
+    );
+    return isset($migrations[$clean]) ? $migrations[$clean] : $clean;
+}
+function Wo_CfWorkersAiParseModelList($csv) {
+    $parts = preg_split('/[\r\n,]+/', (string) $csv);
+    if (!is_array($parts)) {
+        return array();
+    }
+    $out = array();
+    foreach ($parts as $raw) {
+        $norm = Wo_CfWorkersAiNormalizeModelId($raw);
+        if ($norm !== '' && !in_array($norm, $out, true)) {
+            $out[] = $norm;
+        }
+    }
+    return $out;
+}
+function Wo_CfWorkersAiGetCredentials() {
+    global $wo;
+    $acc = !empty($wo['config']['cf_ai_account_id'])
+        ? trim((string) $wo['config']['cf_ai_account_id'])
+        : (!empty($wo['config']['cf_email_account_id']) ? trim((string) $wo['config']['cf_email_account_id']) : '3675a7a5e4752b202c948cdc7a168efe');
+    if ($acc !== '' && preg_match('/\b([a-f0-9]{32})\b/i', $acc, $m)) {
+        $acc = $m[1];
+    }
+    $raw_tok = !empty($wo['config']['cf_ai_api_token']) ? $wo['config']['cf_ai_api_token'] : '';
+    $tok     = function_exists('Wo_DecryptVzSecret') ? Wo_DecryptVzSecret($raw_tok) : trim((string) $raw_tok);
+    $tok     = trim((string) preg_replace('/^Bearer\s+/i', '', $tok));
+    return array(
+        'account_id' => $acc,
+        'api_token'  => $tok,
+    );
+}
+function Wo_CfWorkersAiNextRotationIndex($slot, $pool_size) {
+    $pool_size = (int) $pool_size;
+    if ($pool_size <= 0) {
+        return 0;
+    }
+    $state_file = rtrim(sys_get_temp_dir(), '/\\') . '/wo_cf_ai_rr.json';
+    $fp         = @fopen($state_file, 'c+');
+    if (!$fp) {
+        return 0;
+    }
+    $idx = 0;
+    if (@flock($fp, LOCK_EX)) {
+        $raw  = stream_get_contents($fp);
+        $data = ($raw !== false && $raw !== '') ? json_decode($raw, true) : array();
+        if (!is_array($data)) {
+            $data = array();
+        }
+        $current     = isset($data[$slot]) ? (int) $data[$slot] : 0;
+        $idx         = $current % $pool_size;
+        $data[$slot] = ($current + 1) % 1000000;
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($data));
+        fflush($fp);
+        @flock($fp, LOCK_UN);
+    }
+    @fclose($fp);
+    return $idx;
+}
+function Wo_CfWorkersAiResolveCandidates($kind, $prompt = '', $task = 'post') {
+    global $wo;
+    $kind         = ($kind === 'image') ? 'image' : 'text';
+    $default_pool = ($kind === 'image')
+        ? array('@cf/black-forest-labs/flux-1-schnell', '@cf/bytedance/stable-diffusion-xl-lightning', '@cf/stabilityai/stable-diffusion-xl-base-1.0')
+        : array('@cf/meta/llama-3.1-8b-instruct-fast', '@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/ibm-granite/granite-4.0-h-micro');
+
+    $models_key   = 'cf_ai_' . $kind . '_models';
+    $custom_key   = 'cf_ai_custom_' . $kind . '_models';
+    $mode_key     = 'cf_ai_' . $kind . '_mode';
+    $single_key   = 'cf_ai_' . $kind . '_model';
+
+    $pool = array_merge(
+        Wo_CfWorkersAiParseModelList(!empty($wo['config'][$models_key]) ? $wo['config'][$models_key] : ''),
+        Wo_CfWorkersAiParseModelList(!empty($wo['config'][$custom_key]) ? $wo['config'][$custom_key] : '')
+    );
+    $pool = array_values(array_unique($pool));
+    if (empty($pool)) {
+        $pool = $default_pool;
+    }
+
+    $mode = !empty($wo['config'][$mode_key]) ? strtolower(trim((string) $wo['config'][$mode_key])) : 'auto';
+    if (!in_array($mode, array('single', 'auto', 'rotate', 'random'), true)) {
+        $mode = 'auto';
+    }
+
+    $ordered = array();
+    if ($mode === 'single') {
+        $primary = !empty($wo['config'][$single_key]) ? Wo_CfWorkersAiNormalizeModelId($wo['config'][$single_key]) : $pool[0];
+        if ($primary !== '') {
+            $ordered[] = $primary;
+        }
+    } elseif ($mode === 'rotate') {
+        $n   = count($pool);
+        $off = Wo_CfWorkersAiNextRotationIndex($kind, $n);
+        for ($i = 0; $i < $n; $i++) {
+            $ordered[] = $pool[($off + $i) % $n];
+        }
+    } elseif ($mode === 'random') {
+        $ordered = $pool;
+        shuffle($ordered);
+    } else {
+        // Auto smart routing based on prompt/task, intersected with enabled pool
+        if ($kind === 'image') {
+            $preferred = array(
+                '@cf/black-forest-labs/flux-1-schnell',
+                '@cf/bytedance/stable-diffusion-xl-lightning',
+                '@cf/stabilityai/stable-diffusion-xl-base-1.0',
+            );
+        } else {
+            $prompt_str  = (string) $prompt;
+            $is_reason   = (bool) preg_match('/\b(kode|code|sql|json|regex|script|api|analisis|bandingkan|buktikan|compare|why|mengapa|kenapa|step by step)\b/i', $prompt_str);
+            $is_long_doc = ($task === 'blog' || strlen($prompt_str) > 220);
+            if ($is_reason) {
+                $preferred = array(
+                    '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+                    '@cf/qwen/qwen3.8-27b',
+                    '@cf/openai/gpt-oss-20b',
+                );
+            } elseif ($is_long_doc) {
+                $preferred = array(
+                    '@cf/google/gemma-4-26b-a4b-it',
+                    '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+                    '@cf/meta/llama-4-scout-17b-16e-instruct',
+                );
+            } else {
+                $preferred = array(
+                    '@cf/meta/llama-3.1-8b-instruct-fast',
+                    '@cf/google/gemma-3-12b-it',
+                    '@cf/ibm-granite/granite-4.0-h-micro',
+                );
+            }
+        }
+        foreach ($preferred as $pref) {
+            if (in_array($pref, $pool, true)) {
+                $ordered[] = $pref;
+            }
+        }
+    }
+
+    foreach ($pool as $item) {
+        if (!in_array($item, $ordered, true)) {
+            $ordered[] = $item;
+        }
+    }
+    return $ordered;
+}
+function Wo_CfWorkersAiExtractText($decoded) {
+    if (is_string($decoded)) {
+        $text = trim($decoded);
+        $text = preg_replace('#<think>[\s\S]*?</think>#i', '', $text);
+        return trim((string) $text);
+    }
+    if (!is_array($decoded)) {
+        return '';
+    }
+    if (isset($decoded['result'])) {
+        return Wo_CfWorkersAiExtractText($decoded['result']);
+    }
+    $raw = '';
+    if (!empty($decoded['output_text']) && is_string($decoded['output_text'])) {
+        $raw = $decoded['output_text'];
+    } elseif (!empty($decoded['output']) && is_array($decoded['output'])) {
+        $parts = array();
+        foreach ($decoded['output'] as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $type = isset($item['type']) ? (string) $item['type'] : '';
+            if ($type === 'reasoning') {
+                continue;
+            }
+            if ($type === 'message' || (isset($item['content']) && is_array($item['content']))) {
+                $blocks = isset($item['content']) && is_array($item['content']) ? $item['content'] : array();
+                foreach ($blocks as $blk) {
+                    if (is_string($blk)) {
+                        $parts[] = $blk;
+                    } elseif (is_array($blk) && isset($blk['text']) && is_string($blk['text'])) {
+                        $parts[] = $blk['text'];
+                    }
+                }
+            }
+        }
+        $raw = implode("\n", $parts);
+    } elseif (!empty($decoded['choices'][0]['message']['content']) && is_string($decoded['choices'][0]['message']['content'])) {
+        $raw = $decoded['choices'][0]['message']['content'];
+    } elseif (!empty($decoded['response']) && is_string($decoded['response'])) {
+        $raw = $decoded['response'];
+    }
+    $raw = preg_replace('#<think>[\s\S]*?</think>#i', '', (string) $raw);
+    return trim((string) $raw);
+}
+function Wo_CfWorkersAiHttpRequest($endpoint, $api_token, $payload, $timeout = 45) {
+    $ch = curl_init($endpoint);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    curl_setopt($ch, CURLOPT_HTTPHEADER, array(
+        'Authorization: Bearer ' . $api_token,
+        'Content-Type: application/json',
+    ));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    $raw          = curl_exec($ch);
+    $http_code    = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $content_type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+    $curl_err     = curl_error($ch);
+    curl_close($ch);
+    return array(
+        'raw'          => $raw,
+        'http_code'    => $http_code,
+        'content_type' => $content_type,
+        'curl_err'     => $curl_err,
+    );
+}
+function Wo_CfWorkersAiRunText($messages, $max_tokens = 512, $task = 'post') {
+    $creds = Wo_CfWorkersAiGetCredentials();
+    if ($creds['account_id'] === '' || $creds['api_token'] === '') {
+        throw new Exception('Cloudflare Workers AI Account ID or API Token is missing.');
+    }
+    $last_prompt = '';
+    if (is_array($messages)) {
+        for ($i = count($messages) - 1; $i >= 0; $i--) {
+            if (!empty($messages[$i]['role']) && $messages[$i]['role'] === 'user' && !empty($messages[$i]['content'])) {
+                $last_prompt = (string) $messages[$i]['content'];
+                break;
+            }
+        }
+    }
+    $catalog    = Wo_CfWorkersAiTextCatalog();
+    $candidates = Wo_CfWorkersAiResolveCandidates('text', $last_prompt, $task);
+    $last_err   = 'Workers AI request failed.';
+
+    foreach ($candidates as $model) {
+        $is_responses = (!empty($catalog[$model]['format']) && $catalog[$model]['format'] === 'responses')
+            || stripos($model, '/gpt-oss-') !== false;
+        $payload = $is_responses
+            ? array('input' => $messages)
+            : array(
+                'messages'    => $messages,
+                'max_tokens'  => max(16, (int) $max_tokens),
+                'temperature' => 0.6,
+            );
+        $endpoint = 'https://api.cloudflare.com/client/v4/accounts/' . rawurlencode($creds['account_id']) . '/ai/run/' . ltrim($model, '/');
+        $res      = Wo_CfWorkersAiHttpRequest($endpoint, $creds['api_token'], $payload, 45);
+        if ($res['curl_err'] !== '' || $res['raw'] === false) {
+            $last_err = $model . ' cURL error: ' . $res['curl_err'];
+            continue;
+        }
+        $decoded = json_decode((string) $res['raw'], true);
+        if ($res['http_code'] >= 200 && $res['http_code'] < 300 && is_array($decoded) && (!isset($decoded['success']) || $decoded['success'] === true)) {
+            $text = Wo_CfWorkersAiExtractText($decoded);
+            if ($text !== '') {
+                return array('text' => $text, 'model' => $model);
+            }
+            $last_err = $model . ' returned empty response.';
+            continue;
+        }
+        $msg = (is_array($decoded) && !empty($decoded['errors'][0]['message'])) ? $decoded['errors'][0]['message'] : ('HTTP ' . $res['http_code']);
+        $last_err = $model . ': ' . $msg;
+    }
+    throw new Exception($last_err);
+}
+function Wo_CfWorkersAiRunImage($prompt, $size = '1024x1024') {
+    $creds = Wo_CfWorkersAiGetCredentials();
+    if ($creds['account_id'] === '' || $creds['api_token'] === '') {
+        throw new Exception('Cloudflare Workers AI Account ID or API Token is missing.');
+    }
+    $width  = 1024;
+    $height = 1024;
+    if (preg_match('/^(\d+)\s*x\s*(\d+)$/i', trim((string) $size), $sm)) {
+        $width  = max(256, min(1024, (int) $sm[1]));
+        $height = max(256, min(1024, (int) $sm[2]));
+    }
+    $candidates = Wo_CfWorkersAiResolveCandidates('image', $prompt, 'image');
+    $last_err   = 'Workers AI image generation failed.';
+
+    foreach ($candidates as $model) {
+        if (stripos($model, 'flux-1-schnell') !== false) {
+            $payload = array(
+                'prompt'    => (string) $prompt,
+                'num_steps' => 4,
+            );
+        } else {
+            $payload = array(
+                'prompt' => (string) $prompt,
+                'width'  => $width,
+                'height' => $height,
+            );
+        }
+        $endpoint = 'https://api.cloudflare.com/client/v4/accounts/' . rawurlencode($creds['account_id']) . '/ai/run/' . ltrim($model, '/');
+        $res      = Wo_CfWorkersAiHttpRequest($endpoint, $creds['api_token'], $payload, 60);
+        if ($res['curl_err'] !== '' || $res['raw'] === false) {
+            $last_err = $model . ' cURL error: ' . $res['curl_err'];
+            continue;
+        }
+        if ($res['http_code'] >= 200 && $res['http_code'] < 300) {
+            if (stripos($res['content_type'], 'image/') === 0) {
+                $mime = trim(explode(';', $res['content_type'])[0]);
+                return array(
+                    'data_uri' => 'data:' . $mime . ';base64,' . base64_encode((string) $res['raw']),
+                    'model'    => $model,
+                );
+            }
+            $decoded = json_decode((string) $res['raw'], true);
+            if (is_array($decoded) && !empty($decoded['result']['image']) && is_string($decoded['result']['image'])) {
+                return array(
+                    'data_uri' => 'data:image/jpeg;base64,' . trim($decoded['result']['image']),
+                    'model'    => $model,
+                );
+            }
+            if (is_array($decoded) && !empty($decoded['image']) && is_string($decoded['image'])) {
+                return array(
+                    'data_uri' => 'data:image/jpeg;base64,' . trim($decoded['image']),
+                    'model'    => $model,
+                );
+            }
+            $last_err = $model . ' returned invalid image payload.';
+            continue;
+        }
+        $decoded  = json_decode((string) $res['raw'], true);
+        $msg      = (is_array($decoded) && !empty($decoded['errors'][0]['message'])) ? $decoded['errors'][0]['message'] : ('HTTP ' . $res['http_code']);
+        $last_err = $model . ': ' . $msg;
+    }
+    throw new Exception($last_err);
+}
+function Wo_CfWorkersAiGetText($text, $count) {
+    global $wo, $db;
+    $max_words = function_exists('getMaxAllowedWords') ? getMaxAllowedWords() : 10000;
+    if ($max_words < $count) {
+        $msg = !empty($wo['lang']['max_allowed_words']) ? str_replace('{count}', $max_words, $wo['lang']['max_allowed_words']) : 'Word limit exceeded.';
+        throw new Exception($msg);
+    }
+    $max_tokens = max(64, min(2048, (int) ($count * 2)));
+    $res        = Wo_CfWorkersAiRunText(array(
+        array('role' => 'user', 'content' => (string) $text),
+    ), $max_tokens, 'post');
+
+    if (!empty($wo['config']['text_credit_system']) && $wo['config']['text_credit_system'] == 1 && !empty($wo['config']['generated_word_price']) && $wo['config']['generated_word_price'] > 0 && !empty($db)) {
+        $db->where('user_id', $wo['user']['id'])->update(T_USERS, array(
+            'credits' => $db->dec(($wo['config']['generated_word_price'] * str_word_count($res['text']))),
+        ));
+    }
+    return array(
+        'status'  => 200,
+        'output'  => $res['text'],
+        'model'   => $res['model'],
+        'credits' => !empty($db) ? $db->where('user_id', $wo['user']['id'])->getValue(T_USERS, 'credits') : 0,
+    );
+}
+function Wo_CfWorkersAiGetBlog($text, $count, $thumbnail = false) {
+    global $wo, $db;
+    $max_words = function_exists('getMaxAllowedBlogWords') ? getMaxAllowedBlogWords() : 10000;
+    if ($max_words < $count) {
+        $msg = !empty($wo['lang']['max_allowed_words']) ? str_replace('{count}', $max_words, $wo['lang']['max_allowed_words']) : 'Word limit exceeded.';
+        throw new Exception($msg);
+    }
+    $prompt_topic = (string) $text;
+    $titleRes     = Wo_CfWorkersAiRunText(array(
+        array('role' => 'user', 'content' => 'Write a single concise, engaging article title (plain text, no quotes) for: ' . $prompt_topic),
+    ), 64, 'blog');
+    $desRes = Wo_CfWorkersAiRunText(array(
+        array('role' => 'user', 'content' => 'Write a 1-2 sentence SEO meta description (plain text) for this article topic: ' . $prompt_topic),
+    ), 96, 'blog');
+    $tagsRes = Wo_CfWorkersAiRunText(array(
+        array('role' => 'user', 'content' => 'Write up to 10 relevant tags separated by commas (no hashtags, just comma-separated keywords) for: ' . $prompt_topic),
+    ), 80, 'blog');
+    $contentTokens = max(256, min(4096, (int) ($count * 2)));
+    $contentRes    = Wo_CfWorkersAiRunText(array(
+        array('role' => 'user', 'content' => 'Write an article for this topic (' . $prompt_topic . ') in at most ' . (int) $count . ' words, formatted as clean HTML paragraphs and headings (no <html> or <body> wrapper tags).'),
+    ), $contentTokens, 'blog');
+
+    if (!empty($wo['config']['text_credit_system']) && $wo['config']['text_credit_system'] == 1 && !empty($wo['config']['generated_word_price']) && $wo['config']['generated_word_price'] > 0 && !empty($db)) {
+        $full_content = strip_tags($contentRes['text']);
+        $dec          = ($wo['config']['generated_word_price'] * str_word_count($full_content));
+        if ($dec > $wo['user']['credits']) {
+            $dec = $wo['user']['credits'];
+        }
+        $db->where('user_id', $wo['user']['id'])->update(T_USERS, array(
+            'credits' => $db->dec($dec),
+        ));
+    }
+
+    $title       = str_replace('"', '', $titleRes['text']);
+    $description = $desRes['text'];
+    $content     = $contentRes['text'];
+    $raw_tags    = str_replace('#', ',', $tagsRes['text']);
+    $tags        = trim((string) preg_replace('/\s*,\s*/', ',', $raw_tags), ', ');
+
+    $output = null;
+    if ($thumbnail === true && $title !== '') {
+        $imgRes = Wo_CfWorkersAiRunImage($title, '1024x1024');
+        if (!empty($imgRes['data_uri'])) {
+            $output = array($imgRes['data_uri']);
+        }
+    }
+
+    return array(
+        'status'      => 200,
+        'title'       => $title,
+        'description' => $description,
+        'content'     => $content,
+        'output'      => $output,
+        'tags'        => $tags,
+        'model'       => $contentRes['model'],
+        'credits'     => !empty($db) ? $db->where('user_id', $wo['user']['id'])->getValue(T_USERS, 'credits') : 0,
+    );
+}
+function Wo_CfWorkersAiGetImages($text, $size = '1024x1024', $num_outputs = 1) {
+    global $wo, $db;
+    $count      = max(1, min(4, (int) $num_outputs));
+    $urls       = array();
+    $last_model = '';
+    for ($i = 0; $i < $count; $i++) {
+        $res        = Wo_CfWorkersAiRunImage($text, $size);
+        $urls[]     = $res['data_uri'];
+        $last_model = $res['model'];
+    }
+    if (!empty($wo['config']['images_credit_system']) && $wo['config']['images_credit_system'] == 1 && !empty($wo['config']['generated_image_price']) && $wo['config']['generated_image_price'] > 0 && !empty($db)) {
+        $db->where('user_id', $wo['user']['id'])->update(T_USERS, array(
+            'credits' => $db->dec(($wo['config']['generated_image_price'] * $count)),
+        ));
+    }
+    return array(
+        'status'  => 200,
+        'output'  => $urls,
+        'model'   => $last_model,
+        'credits' => !empty($db) ? $db->where('user_id', $wo['user']['id'])->getValue(T_USERS, 'credits') : 0,
+    );
+}
+function Wo_CfWorkersAiSaveJob($output_urls) {
+    $dir = rtrim(sys_get_temp_dir(), '/\\');
+    foreach ((array) @glob($dir . '/wo_cf_ai_*.json') as $old) {
+        if (@filemtime($old) < (time() - 600)) {
+            @unlink($old);
+        }
+    }
+    $job_id = 'cfimg_' . bin2hex(random_bytes(12));
+    @file_put_contents($dir . '/wo_cf_ai_' . $job_id . '.json', json_encode(array(
+        'created' => time(),
+        'output'  => array_values((array) $output_urls),
+    )));
+    return $job_id;
+}
+function Wo_CfWorkersAiReadJob($job_id) {
+    $job_id = trim((string) $job_id);
+    if (!preg_match('/^cfimg_[a-f0-9]{24}$/', $job_id)) {
+        return array();
+    }
+    $path = rtrim(sys_get_temp_dir(), '/\\') . '/wo_cf_ai_' . $job_id . '.json';
+    if (!is_file($path)) {
+        return array();
+    }
+    $decoded = json_decode((string) @file_get_contents($path), true);
+    @unlink($path);
+    return (is_array($decoded) && !empty($decoded['output']) && is_array($decoded['output'])) ? $decoded['output'] : array();
+}
 function Wo_LoadPage($page_url = '') {
     global $wo, $db;
     $create_file = false;

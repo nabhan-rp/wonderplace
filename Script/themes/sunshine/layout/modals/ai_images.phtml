@@ -31,7 +31,7 @@
 							<div class="wow_form_fields">
 								<label><?php echo $wo['lang']['image_size']?></label>
 								<select name="size" id="aiImageSize">
-									<?php if ($wo['config']['images_ai'] == 'openai') { ?>
+									<?php if (in_array($wo['config']['images_ai'], array('openai', 'cloudflare'))) { ?>
 										<option value="256x256">256x256</option>
 										<option value="512x512">512x512</option>
 										<option value="1024x1024">1024x1024</option>
@@ -46,7 +46,8 @@
 								<label><?php echo($wo['lang']['images_count']) ?></label>
 								<select id="num_outputs" name="num_outputs">
 									<?php 
-										foreach (getAllowedImagesCount() as $key => $value) {
+										$cf_allowed_counts = ($wo['config']['images_ai'] == 'cloudflare') ? array(1, 2, 3, 4) : getAllowedImagesCount();
+										foreach ($cf_allowed_counts as $key => $value) {
 									 ?>
 									  <option value="<?php echo($value) ?>"><?php echo($value) ?></option>
 									<?php } ?>
@@ -61,7 +62,7 @@
 				
 				<div class="modal-footer" style="border: none">
 					<div class="ball-pulse"><div></div><div></div><div></div></div>
-					<button type="button" class="btn main btn-mat" id="ai-generate-button" onclick="<?php echo($wo['config']['images_ai'] == 'openai' ? 'openAIImages()' : 'generateAIImages()') ?>"><?php echo $wo['lang']['generate']; ?></button>
+					<button type="button" class="btn main btn-mat" id="ai-generate-button" onclick="<?php echo(in_array($wo['config']['images_ai'], array('openai', 'cloudflare')) ? 'openAIImages()' : 'generateAIImages()') ?>"><?php echo $wo['lang']['generate']; ?></button>
 				</div>
 			</div>
 		</form>

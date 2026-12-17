@@ -3245,8 +3245,18 @@ if ($f == 'admin_setting' AND (Wo_IsAdmin() || Wo_IsModerator())) {
                 'captcha_provider',
                 'turnstile_site_key',
                 'turnstile_secret_key',
+                'cf_ai_account_id',
+                'cf_ai_api_token',
+                'cf_ai_text_mode',
+                'cf_ai_text_model',
+                'cf_ai_text_models',
+                'cf_ai_custom_text_models',
+                'cf_ai_image_mode',
+                'cf_ai_image_model',
+                'cf_ai_image_models',
+                'cf_ai_custom_image_models',
             );
-            if (in_array($key, array('cf_email_api_token', 'turnstile_secret_key'), true)) {
+            if (in_array($key, array('cf_email_api_token', 'turnstile_secret_key', 'cf_ai_api_token'), true)) {
                 $value = trim((string) $value);
                 if ($value === '' && !empty($wo['config'][$key])) {
                     $saveSetting = true;
@@ -3553,10 +3563,10 @@ if ($f == 'admin_setting' AND (Wo_IsAdmin() || Wo_IsModerator())) {
                 if ($key == 'smtp_password') {
                     $value = openssl_encrypt($value, "AES-128-ECB", 'mysecretkey1234');
                 }
-                if (in_array($key, array('cf_email_api_token', 'turnstile_secret_key'), true) && $value !== '') {
+                if (in_array($key, array('cf_email_api_token', 'turnstile_secret_key', 'cf_ai_api_token'), true) && $value !== '') {
                     $value = 'vzenc:' . openssl_encrypt($value, "AES-128-ECB", 'mysecretkey1234');
                 }
-                if (in_array($key, array('cf_email_account_id', 's3_api_endpoint'), true)) {
+                if (in_array($key, array('cf_email_account_id', 's3_api_endpoint', 'cf_ai_account_id', 'cf_ai_text_model', 'cf_ai_image_model', 'cf_ai_text_models', 'cf_ai_image_models', 'cf_ai_custom_text_models', 'cf_ai_custom_image_models'), true)) {
                     $value = trim((string) $value);
                 }
                 // if ($key == 'two_factor_type' && $wo['config']['two_factor_type'] != $value) {
@@ -4150,6 +4160,24 @@ if ($f == 'admin_setting' AND (Wo_IsAdmin() || Wo_IsModerator())) {
             else{
                 $data['error']  = "Error found while sending the email, the information you provided are not correct, please test the email settings on your local device and make sure they are correct. ";
             }
+        }
+        header("Content-type: application/json");
+        echo json_encode($data);
+        exit();
+    }
+    if ($s == 'test_cf_ai') {
+        $data = array('status' => 400);
+        try {
+            $res = Wo_CfWorkersAiRunText(array(
+                array('role' => 'user', 'content' => 'Reply with OK and nothing else.')
+            ), 16, 'post');
+            $data = array(
+                'status'  => 200,
+                'model'   => $res['model'],
+                'message' => 'Connected! Model: ' . $res['model'] . ' — Response: ' . $res['text'],
+            );
+        } catch (Exception $e) {
+            $data['error'] = $e->getMessage();
         }
         header("Content-type: application/json");
         echo json_encode($data);

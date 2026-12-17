@@ -40,6 +40,120 @@
                     </form>
                 </div>
             </div>
+            <?php
+                $cf_text_catalog   = function_exists('Wo_CfWorkersAiTextCatalog') ? Wo_CfWorkersAiTextCatalog() : array();
+                $cf_image_catalog  = function_exists('Wo_CfWorkersAiImageCatalog') ? Wo_CfWorkersAiImageCatalog() : array();
+                $cf_text_mode      = !empty($wo['config']['cf_ai_text_mode']) ? $wo['config']['cf_ai_text_mode'] : 'auto';
+                $cf_text_model     = !empty($wo['config']['cf_ai_text_model']) ? $wo['config']['cf_ai_text_model'] : '@cf/meta/llama-3.1-8b-instruct-fast';
+                $cf_text_pool      = !empty($wo['config']['cf_ai_text_models'])
+                    ? array_map('trim', explode(',', (string) $wo['config']['cf_ai_text_models']))
+                    : array('@cf/meta/llama-3.1-8b-instruct-fast', '@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/ibm-granite/granite-4.0-h-micro');
+                $cf_image_mode     = !empty($wo['config']['cf_ai_image_mode']) ? $wo['config']['cf_ai_image_mode'] : 'auto';
+                $cf_image_model    = !empty($wo['config']['cf_ai_image_model']) ? $wo['config']['cf_ai_image_model'] : '@cf/black-forest-labs/flux-1-schnell';
+                $cf_image_pool     = !empty($wo['config']['cf_ai_image_models'])
+                    ? array_map('trim', explode(',', (string) $wo['config']['cf_ai_image_models']))
+                    : array('@cf/black-forest-labs/flux-1-schnell', '@cf/bytedance/stable-diffusion-xl-lightning', '@cf/stabilityai/stable-diffusion-xl-base-1.0');
+                $cf_ai_acc_default = !empty($wo['config']['cf_ai_account_id'])
+                    ? $wo['config']['cf_ai_account_id']
+                    : (!empty($wo['config']['cf_email_account_id']) ? $wo['config']['cf_email_account_id'] : '3675a7a5e4752b202c948cdc7a168efe');
+            ?>
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">Cloudflare Workers AI Settings</h6>
+                    <form class="cf-ai-settings" method="POST">
+                        <div class="form-group form-float">
+                            <div class="form-line">
+                                <label class="form-label">Cloudflare Account ID</label>
+                                <input type="text" id="cf_ai_account_id" name="cf_ai_account_id" class="form-control" value="<?php echo htmlspecialchars($cf_ai_acc_default, ENT_QUOTES, 'UTF-8'); ?>" placeholder="3675a7a5e4752b202c948cdc7a168efe">
+                                <small class="admin-info">Cloudflare Account ID (e.g. <code>3675a7a5e4752b202c948cdc7a168efe</code>).</small>
+                            </div>
+                        </div>
+                        <div class="form-group form-float">
+                            <div class="form-line">
+                                <label class="form-label">Cloudflare Workers AI API Token</label>
+                                <?php if (!empty($wo['config']['cf_ai_api_token'])) { ?>
+                                    <div class="alert alert-danger alert_cf_ai_api_token" role="alert">The secret key is not showing due security reasons, you can still overwrite the current one.</div>
+                                <?php } ?>
+                                <input type="password" id="cf_ai_api_token" name="cf_ai_api_token" class="form-control" value="" placeholder="<?php echo !empty($wo['config']['cf_ai_api_token']) ? '•••••••••••••••• (Saved — paste new token to overwrite)' : 'Paste Cloudflare API Token...'; ?>" autocomplete="new-password">
+                                <small class="admin-info">Cloudflare API Token with <strong>Workers AI: Read</strong> / <strong>Edit</strong> permission.</small>
+                            </div>
+                        </div>
+                        <hr>
+                        <label class="form-check-label" for="cf_ai_text_mode">Text Model Selection Mode (Posts &amp; Blogs)</label>
+                        <select class="form-control show-tick" id="cf_ai_text_mode" name="cf_ai_text_mode">
+                            <option value="auto" <?php echo ($cf_text_mode == 'auto') ? ' selected' : ''; ?>>Auto Smart Routing (Dynamic per Task + Fallback)</option>
+                            <option value="rotate" <?php echo ($cf_text_mode == 'rotate') ? ' selected' : ''; ?>>Rotating Round-Robin (Bergantian per Request + Fallback)</option>
+                            <option value="random" <?php echo ($cf_text_mode == 'random') ? ' selected' : ''; ?>>Random Pool (Acak dari Model Aktif + Fallback)</option>
+                            <option value="single" <?php echo ($cf_text_mode == 'single') ? ' selected' : ''; ?>>Single Primary Model (+ Fallback Pool)</option>
+                        </select>
+                        <div class="clearfix"></div><br>
+                        <label class="form-check-label" for="cf_ai_text_model">Primary Text Model</label>
+                        <select class="form-control show-tick" id="cf_ai_text_model" name="cf_ai_text_model">
+                            <?php foreach ($cf_text_catalog as $mid => $meta) { ?>
+                                <option value="<?php echo htmlspecialchars($mid, ENT_QUOTES, 'UTF-8'); ?>" <?php echo ($cf_text_model == $mid) ? ' selected' : ''; ?>><?php echo htmlspecialchars($meta['label'], ENT_QUOTES, 'UTF-8'); ?></option>
+                            <?php } ?>
+                        </select>
+                        <div class="clearfix"></div><br>
+                        <label class="form-check-label">Enabled Multiple Text Models (Pool for Auto / Rotate / Random / Fallback)</label>
+                        <div style="max-height: 220px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 12px; margin-top: 6px;">
+                            <?php foreach ($cf_text_catalog as $mid => $meta) { $cb_id = 'cf_txt_' . md5($mid); ?>
+                                <div class="custom-control custom-checkbox" style="margin-bottom: 6px;">
+                                    <input type="checkbox" class="custom-control-input cf-ai-text-model-cb" id="<?php echo $cb_id; ?>" value="<?php echo htmlspecialchars($mid, ENT_QUOTES, 'UTF-8'); ?>" <?php echo in_array($mid, $cf_text_pool, true) ? 'checked' : ''; ?>>
+                                    <label class="custom-control-label" for="<?php echo $cb_id; ?>" style="font-weight: 400; font-size: 13px;">
+                                        <code><?php echo htmlspecialchars($mid, ENT_QUOTES, 'UTF-8'); ?></code> — <?php echo htmlspecialchars($meta['label'], ENT_QUOTES, 'UTF-8'); ?>
+                                    </label>
+                                </div>
+                            <?php } ?>
+                        </div>
+                        <input type="hidden" id="cf_ai_text_models" name="cf_ai_text_models" value="<?php echo htmlspecialchars(implode(',', $cf_text_pool), ENT_QUOTES, 'UTF-8'); ?>">
+                        <br>
+                        <div class="form-group form-float">
+                            <div class="form-line">
+                                <label class="form-label">Custom Text Model IDs (Optional)</label>
+                                <textarea id="cf_ai_custom_text_models" name="cf_ai_custom_text_models" class="form-control" rows="2" placeholder="@cf/...,@hf/... (pisahkan dengan koma atau baris baru)"><?php echo htmlspecialchars(!empty($wo['config']['cf_ai_custom_text_models']) ? $wo['config']['cf_ai_custom_text_models'] : '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+                            </div>
+                        </div>
+                        <hr>
+                        <label class="form-check-label" for="cf_ai_image_mode">Image Model Selection Mode (Images &amp; Avatar/Cover)</label>
+                        <select class="form-control show-tick" id="cf_ai_image_mode" name="cf_ai_image_mode">
+                            <option value="auto" <?php echo ($cf_image_mode == 'auto') ? ' selected' : ''; ?>>Auto Smart Routing (FLUX.1 -> SDXL Lightning Fallback)</option>
+                            <option value="rotate" <?php echo ($cf_image_mode == 'rotate') ? ' selected' : ''; ?>>Rotating Round-Robin (Bergantian per Request)</option>
+                            <option value="random" <?php echo ($cf_image_mode == 'random') ? ' selected' : ''; ?>>Random Pool</option>
+                            <option value="single" <?php echo ($cf_image_mode == 'single') ? ' selected' : ''; ?>>Single Primary Model (+ Fallback Pool)</option>
+                        </select>
+                        <div class="clearfix"></div><br>
+                        <label class="form-check-label" for="cf_ai_image_model">Primary Image Model</label>
+                        <select class="form-control show-tick" id="cf_ai_image_model" name="cf_ai_image_model">
+                            <?php foreach ($cf_image_catalog as $mid => $meta) { ?>
+                                <option value="<?php echo htmlspecialchars($mid, ENT_QUOTES, 'UTF-8'); ?>" <?php echo ($cf_image_model == $mid) ? ' selected' : ''; ?>><?php echo htmlspecialchars($meta['label'], ENT_QUOTES, 'UTF-8'); ?></option>
+                            <?php } ?>
+                        </select>
+                        <div class="clearfix"></div><br>
+                        <label class="form-check-label">Enabled Multiple Image Models (Pool for Auto / Rotate / Random / Fallback)</label>
+                        <div style="max-height: 180px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 12px; margin-top: 6px;">
+                            <?php foreach ($cf_image_catalog as $mid => $meta) { $cb_id = 'cf_img_' . md5($mid); ?>
+                                <div class="custom-control custom-checkbox" style="margin-bottom: 6px;">
+                                    <input type="checkbox" class="custom-control-input cf-ai-image-model-cb" id="<?php echo $cb_id; ?>" value="<?php echo htmlspecialchars($mid, ENT_QUOTES, 'UTF-8'); ?>" <?php echo in_array($mid, $cf_image_pool, true) ? 'checked' : ''; ?>>
+                                    <label class="custom-control-label" for="<?php echo $cb_id; ?>" style="font-weight: 400; font-size: 13px;">
+                                        <code><?php echo htmlspecialchars($mid, ENT_QUOTES, 'UTF-8'); ?></code> — <?php echo htmlspecialchars($meta['label'], ENT_QUOTES, 'UTF-8'); ?>
+                                    </label>
+                                </div>
+                            <?php } ?>
+                        </div>
+                        <input type="hidden" id="cf_ai_image_models" name="cf_ai_image_models" value="<?php echo htmlspecialchars(implode(',', $cf_image_pool), ENT_QUOTES, 'UTF-8'); ?>">
+                        <br>
+                        <div class="form-group form-float">
+                            <div class="form-line">
+                                <label class="form-label">Custom Image Model IDs (Optional)</label>
+                                <textarea id="cf_ai_custom_image_models" name="cf_ai_custom_image_models" class="form-control" rows="2" placeholder="@cf/... (pisahkan dengan koma atau baris baru)"><?php echo htmlspecialchars(!empty($wo['config']['cf_ai_custom_image_models']) ? $wo['config']['cf_ai_custom_image_models'] : '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+                            </div>
+                        </div>
+                        <div class="cf-ai-settings-alert"></div>
+                        <input type="hidden" name="hash_id" value="<?php echo Wo_CreateSession();?>">
+                        <button type="button" class="btn btn-success m-t-15 waves-effect" onclick="Wo_TestCfAi();">Test Cloudflare Workers AI</button>
+                    </form>
+                </div>
+            </div>
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-title">AI Settings</h6>
@@ -85,6 +199,7 @@
                         <hr>
                         <label class="form-check-label" for="images_ai">AI Images API</label>
                         <select class="form-control show-tick" id="images_ai" name="images_ai">
+                              <option value="cloudflare" <?php echo ($wo['config']['images_ai'] == 'cloudflare') ? ' selected': '';?>>Cloudflare Workers AI (Recommended)</option>
                               <option value="openai"    <?php echo ($wo['config']['images_ai'] == 'openai')   ? ' selected': '';?>>OpenAI</option>
                               <option value="midjeourny"    <?php echo ($wo['config']['images_ai'] == 'midjeourny')   ? ' selected': '';?>>Replicate</option>
                         </select>
@@ -132,6 +247,7 @@
                         <hr>
                         <label class="form-check-label" for="post_ai">AI Posts API</label>
                         <select class="form-control show-tick" id="post_ai" name="post_ai">
+                              <option value="cloudflare" <?php echo ($wo['config']['post_ai'] == 'cloudflare') ? ' selected': '';?>>Cloudflare Workers AI (Recommended)</option>
                               <option value="openai"    <?php echo ($wo['config']['post_ai'] == 'openai')   ? ' selected': '';?>>OpenAI</option>
                               <option value="openai" disabled>Replicate (this feature is not supported by Replicate)</option>
                         </select>
@@ -179,6 +295,7 @@
                         <hr>
                         <label class="form-check-label" for="blog_ai">AI Blog API</label>
                         <select class="form-control show-tick" id="blog_ai" name="blog_ai">
+                              <option value="cloudflare" <?php echo ($wo['config']['blog_ai'] == 'cloudflare') ? ' selected': '';?>>Cloudflare Workers AI (Recommended)</option>
                               <option value="openai"    <?php echo ($wo['config']['blog_ai'] == 'openai')   ? ' selected': '';?>>OpenAI</option>
                               <option value="openai" disabled>Replicate (this feature is not supported by Replicate)</option>
                         </select>
@@ -226,6 +343,7 @@
                         <hr>
                         <label class="form-check-label" for="user_ai">AI Avatar/Cover Images API</label>
                         <select class="form-control show-tick" id="user_ai" name="user_ai">
+                              <option value="cloudflare" <?php echo ($wo['config']['user_ai'] == 'cloudflare') ? ' selected': '';?>>Cloudflare Workers AI (Recommended)</option>
                               <option value="midjeourny" disabled>OpenAI (this feature is not supported by OpenAI)</option>
                               <option value="midjeourny"    <?php echo ($wo['config']['user_ai'] == 'midjeourny')   ? ' selected': '';?>>Replicate</option>
                         </select>
@@ -390,7 +508,69 @@
     </div>
     <!-- #END# Vertical Layout -->
 <script>
+function Wo_SyncCfAiSettings(done) {
+    var hash_id = $('input[name=hash_id]').val();
+    var textCsv = $('.cf-ai-text-model-cb:checked').map(function() { return this.value; }).get().join(',');
+    var imgCsv  = $('.cf-ai-image-model-cb:checked').map(function() { return this.value; }).get().join(',');
+    $('#cf_ai_text_models').val(textCsv);
+    $('#cf_ai_image_models').val(imgCsv);
+    var objData = {
+        hash_id: hash_id,
+        cf_ai_account_id: $('#cf_ai_account_id').val(),
+        cf_ai_text_mode: $('#cf_ai_text_mode').val(),
+        cf_ai_text_model: $('#cf_ai_text_model').val(),
+        cf_ai_text_models: textCsv,
+        cf_ai_custom_text_models: $('#cf_ai_custom_text_models').val(),
+        cf_ai_image_mode: $('#cf_ai_image_mode').val(),
+        cf_ai_image_model: $('#cf_ai_image_model').val(),
+        cf_ai_image_models: imgCsv,
+        cf_ai_custom_image_models: $('#cf_ai_custom_image_models').val()
+    };
+    var tok = $.trim($('#cf_ai_api_token').val());
+    if (tok !== '') {
+        objData.cf_ai_api_token = tok;
+    }
+    $.post(Wo_Ajax_Requests_File() + '?f=admin_setting&s=update_general_setting', objData).always(function() {
+        if (typeof done === 'function') {
+            done();
+        }
+    });
+}
+function Wo_TestCfAi() {
+    var btn = $('form.cf-ai-settings').find('.btn-success');
+    btn.text('Please wait..');
+    $('.cf-ai-settings-alert').empty();
+    Wo_SyncCfAiSettings(function() {
+        $.get(Wo_Ajax_Requests_File(), {f: 'admin_setting', s: 'test_cf_ai'}, function(data) {
+            if (data.status == 200) {
+                $('.cf-ai-settings-alert').html('<div class="alert alert-success"><i class="fa fa-check"></i> ' + $('<div>').text(data.message).html() + '</div>');
+            } else {
+                $('.cf-ai-settings-alert').html('<div class="alert alert-danger">Error: ' + $('<div>').text(data.error || 'Connection failed').html() + '</div>');
+            }
+            setTimeout(function() {
+                $('.cf-ai-settings-alert').empty();
+            }, 10000);
+            btn.text('Test Cloudflare Workers AI');
+        });
+    });
+}
 $(function() {
+    $('.cf-ai-text-model-cb').on('change', function() {
+        var csv = $('.cf-ai-text-model-cb:checked').map(function() { return this.value; }).get().join(',');
+        $('#cf_ai_text_models').val(csv);
+        $.post(Wo_Ajax_Requests_File() + '?f=admin_setting&s=update_general_setting', {
+            hash_id: $('input[name=hash_id]').val(),
+            cf_ai_text_models: csv
+        });
+    });
+    $('.cf-ai-image-model-cb').on('change', function() {
+        var csv = $('.cf-ai-image-model-cb:checked').map(function() { return this.value; }).get().join(',');
+        $('#cf_ai_image_models').val(csv);
+        $.post(Wo_Ajax_Requests_File() + '?f=admin_setting&s=update_general_setting', {
+            hash_id: $('input[name=hash_id]').val(),
+            cf_ai_image_models: csv
+        });
+    });
     $('.round_check input[type=radio]').on('change', function() {
         clearTimeout(setTimeOutColor);
         var thisElement = $(this);
@@ -461,10 +641,13 @@ $(function() {
             }, 2000);
         });
     });
-    $('input[type=text], input[type=number]').on('input', delay(function() {
+    $('input[type=text], input[type=number], input[type=password], textarea').on('input change', delay(function() {
             clearTimeout(setTimeOutColor);
             var thisElement = $(this);
             var configName = thisElement.attr('name');
+            if (!configName || (configName === 'cf_ai_api_token' && $.trim(this.value) === '')) {
+                return;
+            }
             var hash_id = $('input[name=hash_id]').val();
             var objData = {};
             objData[configName] = this.value;
