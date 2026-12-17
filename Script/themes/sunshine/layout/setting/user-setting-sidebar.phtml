@@ -5,6 +5,11 @@
 				<span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M13.04 13.0843H15M6.57587 8.03439H15M8.62297 2.98438L1 2.98438M15 2.98438H13.04M1 13.0843H8.62297" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5733 13.1333C12.5733 14.1643 11.7376 15 10.7066 15C9.67571 15 8.83997 14.1643 8.83997 13.1333C8.83997 12.1024 9.67571 11.2667 10.7066 11.2667C11.7376 11.2667 12.5733 12.1024 12.5733 13.1333Z" class="icon_main" stroke-width="1.5" stroke-linecap="round"/><path d="M6.03997 8C6.03997 9.03093 5.20424 9.86667 4.17331 9.86667C3.14238 9.86667 2.30664 9.03093 2.30664 8C2.30664 6.96907 3.14238 6.13333 4.17331 6.13333C5.20424 6.13333 6.03997 6.96907 6.03997 8Z" class="icon_main" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5733 2.86667C12.5733 3.8976 11.7376 4.73333 10.7066 4.73333C9.67571 4.73333 8.83997 3.8976 8.83997 2.86667C8.83997 1.83574 9.67571 1 10.7066 1C11.7376 1 12.5733 1.83574 12.5733 2.86667Z" class="icon_main" stroke-width="1.5" stroke-linecap="round"/></svg></span> <?php echo $wo['lang']['general'];?>
 			</a>
 		</li>
+		<li dir="auto">
+			<a href="https://myaccount.vz.gay" target="_blank" rel="noopener noreferrer">
+				<span style="color: #2563eb;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6" class="icon_main"></path></svg></span> Kelola Akun VZ
+			</a>
+		</li>
 		<?php if ($wo['config']['website_mode'] != 'linkedin') { ?>
 		<li class="profile <?php echo ($wo['setting_page'] == 'profile-setting') ? 'active': '';?>" dir="auto">
 			<a href="<?php echo Wo_SeoLink('index.php?link1=setting&' . $wo['user_setting'] . 'page=profile-setting');?>" data-ajax="?link1=setting&<?php echo $wo['user_setting'];?>page=profile-setting">

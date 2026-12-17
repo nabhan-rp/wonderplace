@@ -1,0 +1,83 @@
+<?php 
+$site_url_login = $wo['config']['site_url'];
+if(substr($site_url_login, -1) == '/') {
+    $site_url_login = substr($site_url_login, 0, -1);
+}
+$callback = $site_url_login . '/login-with.php?provider=' . $provider;
+if ($provider == 'Vkontakte') {
+	$callback = $site_url_login . '/vkontakte_callback';
+}
+if ($provider == 'Auth0') {
+	if (!empty($wo['config']['auth0_callback_url'])) {
+		$callback = trim($wo['config']['auth0_callback_url']);
+	} else {
+		$request_path = !empty($_SERVER['REQUEST_URI']) ? parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) : '';
+		if (is_string($request_path) && preg_match('#/auth/callback/?$#', $request_path)) {
+			$callback = $site_url_login . '/auth/callback';
+		}
+	}
+}
+$vz_accounts_domain = (!empty($wo['config']['auth0_domain']) ? $wo['config']['auth0_domain'] : 'accounts.vz.gay');
+$LoginWithConfig = array(
+    'callback' => $callback,
+
+    'providers' => array(
+        "Google" => array(
+			"enabled" => true,
+			"keys" => array("id" => $wo['config']['googleAppId'], "secret" => $wo['config']['googleAppKey']),
+		),
+		"Facebook" => array(
+			"enabled" => true,
+			"keys" => array("id" => $wo['config']['facebookAppId'], "secret" => $wo['config']['facebookAppKey']),
+			"scope" => "email",
+			"trustForwarded" => false
+		),
+		"Twitter" => array(
+			"enabled" => true,
+			"keys" => array("key" => $wo['config']['twitterAppId'], "secret" => $wo['config']['twitterAppKey']),
+			"includeEmail" => true
+		),
+		"LinkedIn" => array(
+			"enabled" => true,
+			"keys" => array("key" => $wo['config']['linkedinAppId'], "secret" => $wo['config']['linkedinAppKey'])
+		),
+		"Vkontakte" => array(
+			"enabled" => true,
+			"keys" => array("id" => $wo['config']['VkontakteAppId'], "secret" => $wo['config']['VkontakteAppKey'])
+		),
+		"Instagram" => array(
+			"enabled" => true,
+			"keys" => array("id" => $wo['config']['instagramAppId'], "secret" => $wo['config']['instagramAppkey'])
+		),
+		"QQ" => array(
+			"enabled" => true,
+			"keys" => array("id" => $wo['config']['qqAppId'], "secret" => $wo['config']['qqAppkey'])
+		),
+		"WeChat" => array(
+			"enabled" => true,
+			"keys" => array("id" => $wo['config']['WeChatAppId'], "secret" => $wo['config']['WeChatAppkey'])
+		),
+		"Discord" => array(
+			"enabled" => true,
+			"keys" => array("id" => $wo['config']['DiscordAppId'], "secret" => $wo['config']['DiscordAppkey'])
+		),
+		"Mailru" => array(
+			"enabled" => true,
+			"keys" => array("id" => $wo['config']['MailruAppId'], "secret" => $wo['config']['MailruAppkey'])
+		),
+        "WordPress" => array(
+            "enabled" => true,
+            "keys" => array("id" => $wo['config']['WordPressAppId'], "secret" => $wo['config']['WordPressAppkey'])
+        ),
+        "Auth0" => array(
+            "enabled" => true,
+            "keys" => array(
+                "id" => (!empty($wo['config']['auth0_client_id']) ? $wo['config']['auth0_client_id'] : ''),
+                "secret" => (!empty($wo['config']['auth0_client_secret']) ? $wo['config']['auth0_client_secret'] : ''),
+                "domain" => $vz_accounts_domain
+            ),
+            "domain" => $vz_accounts_domain
+        ),
+    ),
+);
+?>

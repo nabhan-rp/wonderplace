@@ -169,8 +169,8 @@
                         <div class="clearfix"></div>
                         <hr>
                         <div class="float-left">
-                            <label for="auth0Login" class="main-label">Auth0 SSO Login</label>
-                            <br><small class="admin-info">Enable the ability for users to login to your site using Auth0 Single Sign-On (SSO).</small>
+                            <label for="auth0Login" class="main-label">SSO Akun VZ</label>
+                            <br><small class="admin-info">Enable user login using Akun VZ Single Sign-On (accounts.vz.gay).</small>
                         </div>
                         <div class="form-group float-right switcher">
                             <input type="hidden" name="auth0Login" value="0" />
@@ -359,25 +359,25 @@
                         </div>
                         <hr>
 
-                        <label class="form-label main-label" style="background: #eb5424; color: #fff; margin-bottom: 12px; padding: 4px 10px; border-radius: 3px; display: inline-block;">Auth0 SSO Configuration</label>
+                        <label class="form-label main-label" style="background: #2563eb; color: #fff; margin-bottom: 12px; padding: 4px 10px; border-radius: 3px; display: inline-block;">Konfigurasi SSO Akun VZ</label>
                         <div class="form-group form-float">
-                            <label class="form-label" style="font-size: 12px; color: #777;">Auth0 Domain (e.g. your-tenant.us.auth0.com)</label>
+                            <label class="form-label" style="font-size: 12px; color: #777;">Domain Akun VZ (default: accounts.vz.gay)</label>
                             <div class="form-line">
-                                <input type="text" id="auth0_domain" name="auth0_domain" class="form-control" value="<?php echo (!empty($wo['config']['auth0_domain'])) ? $wo['config']['auth0_domain'] : '';?>" placeholder="tenant.auth0.com">
+                                <input type="text" id="auth0_domain" name="auth0_domain" class="form-control" value="<?php echo (!empty($wo['config']['auth0_domain'])) ? $wo['config']['auth0_domain'] : '';?>" placeholder="accounts.vz.gay">
                             </div>
                         </div>
                         <div class="form-group form-float">
-                            <label class="form-label" style="font-size: 12px; color: #777;">Auth0 Client ID</label>
+                            <label class="form-label" style="font-size: 12px; color: #777;">Client ID</label>
                             <div class="form-line">
-                                <input type="text" id="auth0_client_id" name="auth0_client_id" class="form-control" value="<?php echo (!empty($wo['config']['auth0_client_id'])) ? $wo['config']['auth0_client_id'] : '';?>" placeholder="Client ID">
+                                <input type="text" id="auth0_client_id" name="auth0_client_id" class="form-control" value="<?php echo (!empty($wo['config']['auth0_client_id'])) ? $wo['config']['auth0_client_id'] : '';?>" placeholder="vzwonderplace">
                             </div>
                         </div>
                         <div class="form-group form-float">
-                            <label class="form-label" style="font-size: 12px; color: #777;">Auth0 Client Secret</label>
+                            <label class="form-label" style="font-size: 12px; color: #777;">Client Secret (opsional untuk PKCE public client)</label>
                             <div class="form-line">
                                 <input type="text" id="auth0_client_secret" name="auth0_client_secret" class="form-control" value="<?php echo (!empty($wo['config']['auth0_client_secret'])) ? $wo['config']['auth0_client_secret'] : '';?>" placeholder="Client Secret Key">
                             </div>
-                            <small class="admin-info" style="display:block;margin-top:6px;">Allowed Callback URL for Auth0 Dashboard: <code><?php echo rtrim($wo['config']['site_url'], '/'); ?>/login-with.php?provider=Auth0</code></small>
+                            <small class="admin-info" style="display:block;margin-top:6px;">Allowed Callback URLs: <code><?php echo rtrim($wo['config']['site_url'], '/'); ?>/login-with.php?provider=Auth0</code> atau <code><?php echo rtrim($wo['config']['site_url'], '/'); ?>/auth/callback</code></small>
                         </div>
                         <input type="hidden" name="hash_id" value="<?php echo Wo_CreateSession();?>">
                     </form>

@@ -111,6 +111,7 @@ RewriteRule ^withdrawal(/?|)$ index.php?link1=withdrawal [NC,QSA]
 RewriteRule ^explore(/?|)$ index.php?link1=explore [NC,QSA]
 RewriteRule ^tiktok_callback(/?|)$ index.php?link1=tiktok_callback [NC,QSA]
 RewriteRule ^vkontakte_callback(/?|)$ index.php?link1=vkontakte_callback [NC,QSA]
+RewriteRule ^auth/callback(/?|)$ login-with.php?provider=Auth0 [NC,QSA,L]
 
 # **** FORUM ****
 

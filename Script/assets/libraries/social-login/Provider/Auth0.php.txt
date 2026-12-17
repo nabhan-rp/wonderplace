@@ -1,0 +1,213 @@
+<?php
+/*!
+* Hybridauth
+* https://hybridauth.github.io | https://github.com/hybridauth/hybridauth
+*  (c) 2017 Hybridauth authors | https://hybridauth.github.io/license.html
+*/
+
+namespace Hybridauth\Provider;
+
+use Hybridauth\Adapter\OAuth2;
+use Hybridauth\Exception\InvalidApplicationCredentialsException;
+use Hybridauth\Exception\UnexpectedApiResponseException;
+use Hybridauth\Data;
+use Hybridauth\User;
+
+/**
+ * Auth0 / Akun VZ OIDC OAuth2 provider adapter.
+ */
+class Auth0 extends OAuth2
+{
+    /**
+     * {@inheritdoc}
+     */
+    protected $scope = 'openid profile email';
+
+    /**
+     * Resolve and normalize provider domain, defaulting to accounts.vz.gay.
+     *
+     * @return string
+     */
+    protected function resolveDomain()
+    {
+        $domain = $this->config->get('domain');
+        if (empty($domain)) {
+            $domain = $this->config->filter('keys')->get('domain');
+        }
+
+        $domain = trim((string) $domain);
+        $domain = preg_replace('#^https?://#i', '', $domain);
+        $domain = rtrim((string) $domain, '/');
+
+        if ($domain === '') {
+            $domain = 'accounts.vz.gay';
+        }
+
+        return $domain;
+    }
+
+    /**
+     * Check whether the resolved domain belongs to the VZ Accounts OIDC ecosystem.
+     *
+     * @param string $domain
+     * @return bool
+     */
+    protected function isVzDomain($domain)
+    {
+        $lower = strtolower((string) $domain);
+        return $lower === 'accounts.vz.gay' || substr($lower, -7) === '.vz.gay';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function configure()
+    {
+        $this->clientId = trim((string) ($this->config->filter('keys')->get('id') ?: $this->config->filter('keys')->get('key')));
+        $this->clientSecret = trim((string) $this->config->filter('keys')->get('secret'));
+
+        $domain = $this->resolveDomain();
+        if ($this->clientId === '' || (!$this->isVzDomain($domain) && $this->clientSecret === '')) {
+            throw new InvalidApplicationCredentialsException(
+                'Your application id is required in order to connect to ' . $this->providerId
+            );
+        }
+
+        $this->scope = $this->config->exists('scope') ? $this->config->get('scope') : $this->scope;
+
+        if ($this->config->exists('tokens')) {
+            $this->setAccessToken($this->config->get('tokens'));
+        }
+
+        if ($this->config->exists('supportRequestState')) {
+            $this->supportRequestState = $this->config->get('supportRequestState');
+        }
+
+        $this->setCallback($this->config->get('callback'));
+        $this->setApiEndpoints($this->config->get('endpoints'));
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initialize()
+    {
+        $domain = $this->resolveDomain();
+        $this->apiBaseUrl = 'https://' . $domain . '/';
+
+        if ($this->isVzDomain($domain)) {
+            $this->authorizeUrl   = 'https://' . $domain . '/oauth/authorize';
+            $this->accessTokenUrl = 'https://' . $domain . '/oauth/token';
+        } else {
+            $this->authorizeUrl   = 'https://' . $domain . '/authorize';
+            $this->accessTokenUrl = 'https://' . $domain . '/oauth/token';
+        }
+
+        parent::initialize();
+
+        // Avoid sending an empty client_secret to VZ Accounts public PKCE clients.
+        if ($this->clientSecret === '') {
+            unset($this->tokenExchangeParameters['client_secret']);
+        }
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function getAuthorizeUrl($parameters = [])
+    {
+        $codeVerifier = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $this->storeData('pkce_code_verifier', $codeVerifier);
+        $codeChallenge = rtrim(strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'), '=');
+
+        if (!empty($parameters)) {
+            $parameters['code_challenge']        = $codeChallenge;
+            $parameters['code_challenge_method'] = 'S256';
+        } else {
+            $this->AuthorizeUrlParameters['code_challenge']        = $codeChallenge;
+            $this->AuthorizeUrlParameters['code_challenge_method'] = 'S256';
+        }
+
+        return parent::getAuthorizeUrl($parameters);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function exchangeCodeForAccessToken($code)
+    {
+        $codeVerifier = $this->getStoredData('pkce_code_verifier');
+        if (!empty($codeVerifier)) {
+            $this->tokenExchangeParameters['code_verifier'] = $codeVerifier;
+        }
+
+        $response = parent::exchangeCodeForAccessToken($code);
+        $this->deleteStoredData('pkce_code_verifier');
+
+        return $response;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getUserProfile()
+    {
+        $response = null;
+        try {
+            $response = $this->apiRequest('oauth/userinfo');
+            $check = new Data\Collection($response);
+            if (!$check->exists('sub') || empty($check->get('sub'))) {
+                $response = null;
+            }
+        } catch (\Throwable $e) {
+            $response = null;
+        }
+
+        if ($response === null) {
+            $response = $this->apiRequest('userinfo');
+        }
+
+        $data = new Data\Collection($response);
+
+        if (!$data->exists('sub') || empty($data->get('sub'))) {
+            throw new UnexpectedApiResponseException('Provider API returned an unexpected response.');
+        }
+
+        $sub               = (string) $data->get('sub');
+        $preferredUsername = trim((string) ($data->get('preferred_username') ?: $data->get('username') ?: $data->get('nickname') ?: ''));
+        $username          = trim((string) ($data->get('username') ?: $preferredUsername));
+        $cleanHandle       = strtolower((string) preg_replace('/[^a-zA-Z0-9_]/', '', str_replace(['.', '-'], '_', $username)));
+        $vzMail            = strtolower(trim((string) ($data->get('vz_mail') ?: ($cleanHandle !== '' ? $cleanHandle . '@imy.li' : ''))));
+
+        $givenName  = trim((string) ($data->get('given_name') ?: ''));
+        $middleName = trim((string) ($data->get('middle_name') ?: ''));
+        $familyName = trim((string) ($data->get('family_name') ?: ''));
+        $fullName   = trim((string) ($data->get('name') ?: implode(' ', array_filter([$givenName, $middleName, $familyName]))));
+
+        $email       = trim((string) ($data->get('email') ?: ''));
+        $rawVerified = $data->get('email_verified');
+        $isVerified  = ($rawVerified === true || $rawVerified === 1 || $rawVerified === '1' || $rawVerified === 'true');
+
+        $userProfile = new User\Profile();
+
+        $userProfile->identifier    = $sub;
+        $userProfile->displayName   = $fullName !== '' ? $fullName : ($preferredUsername !== '' ? $preferredUsername : $sub);
+        $userProfile->firstName     = $givenName !== '' ? $givenName : ($fullName !== '' ? $fullName : $preferredUsername);
+        $userProfile->lastName      = $familyName;
+        $userProfile->photoURL      = (string) ($data->get('picture') ?: '');
+        $userProfile->profileURL    = '';
+        $userProfile->email         = $email !== '' ? $email : $vzMail;
+        $userProfile->emailVerified = ($isVerified && $userProfile->email !== '') ? $userProfile->email : '';
+        $userProfile->gender        = (string) ($data->get('gender') ?: '');
+        $userProfile->data          = [
+            'username'           => $username,
+            'preferred_username' => $preferredUsername,
+            'vz_mail'            => $vzMail,
+            'vz_mail_activated'  => (bool) $data->get('vz_mail_activated'),
+            'email_verified'     => $isVerified,
+            'birthdate'          => (string) ($data->get('birthdate') ?: ''),
+        ];
+
+        return $userProfile;
+    }
+}
