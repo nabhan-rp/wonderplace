@@ -28,9 +28,13 @@
 						<label for="message"><?php echo $wo['lang']['message']; ?></label>
 						<textarea name="message" id="message" rows="5"></textarea>
 					</div>
-					<?php if ($wo['config']['reCaptcha'] == 1 && !empty($wo['config']['reCaptchaKey'])) { ?>
+					<?php if ($wo['config']['reCaptcha'] == 1 && ((function_exists('Wo_IsTurnstileEnabled') && Wo_IsTurnstileEnabled() && Wo_GetTurnstileSiteKey() !== '') || !empty($wo['config']['reCaptchaKey']))) { ?>
 						<div class="wow_form_fields">
+							<?php if (function_exists('Wo_IsTurnstileEnabled') && Wo_IsTurnstileEnabled()) { ?>
+							<div id="cf-turnstile-contact-widget"></div>
+							<?php } else { ?>
 							<div id="g-recaptcha-widget"></div>
+							<?php } ?>
 						</div>
 					<?php } ?>
 					<div class="terms">
@@ -55,11 +59,20 @@
 </div>
 <!-- .page-margin -->
 <script>
-	<?php if ($wo['config']['reCaptcha'] == 1 && !empty($wo['config']['reCaptchaKey'])) { ?>
+	<?php if ($wo['config']['reCaptcha'] == 1 && ((function_exists('Wo_IsTurnstileEnabled') && Wo_IsTurnstileEnabled() && Wo_GetTurnstileSiteKey() !== '') || !empty($wo['config']['reCaptchaKey']))) { ?>
 	setTimeout(() => {
+		<?php if (function_exists('Wo_IsTurnstileEnabled') && Wo_IsTurnstileEnabled()) { ?>
+		if (window.turnstile && document.getElementById('cf-turnstile-contact-widget')) {
+			widgetId2 = window.turnstile.render('#cf-turnstile-contact-widget', {
+				sitekey: <?php echo json_encode(Wo_GetTurnstileSiteKey(), JSON_UNESCAPED_SLASHES); ?>,
+				action: 'contact'
+			});
+		}
+		<?php } else { ?>
 		widgetId2 = grecaptcha.render(document.getElementById('g-recaptcha-widget'), {
 	    'sitekey' : "<?php echo $wo['config']['reCaptchaKey']?>"
 	  });
+		<?php } ?>
 	},500);
 	<?php } ?>
 function activateButton(element) {
@@ -85,6 +98,7 @@ $('.wow_main_blogs_bg').css('height', ($('.wow_main_float_head').height()) + 'px
              var errors = data.errors.join("<br>");
              $('.contact-us-alert').html('<div class="alert alert-danger">' + errors + '</div>');
              $('.alert-danger').fadeIn(300);
+             if (window.turnstile && typeof widgetId2 !== 'undefined') { window.turnstile.reset(widgetId2); }
          }
          $('form.contact-us-form').find('.add_wow_loader').removeClass('btn-loading');
        }

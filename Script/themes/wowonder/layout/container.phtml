@@ -1008,7 +1008,11 @@
 
       <!-- JS FILES -->
       <?php if ($wo['config']['reCaptcha'] == 1) { ?>
+      <?php if (function_exists('Wo_IsTurnstileEnabled') && Wo_IsTurnstileEnabled()) { ?>
+      <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+      <?php } else { ?>
       <script type="text/javascript" src='https://www.google.com/recaptcha/api.js'></script>
+      <?php } ?>
       <?php } ?>
       <?php if ($wo['loggedin'] == false) { ?>
 

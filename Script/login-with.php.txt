@@ -410,9 +410,17 @@ if (isset($provider) && in_array($provider, $types)) {
                     $wo['user'] = $re_data;
                     $wo['pass'] = $password;
                     $body       = Wo_LoadPage('emails/login-with');
-                    $headers    = "From: " . $config['siteName'] . " <" . $config['siteEmail'] . ">\r\n";
-                    $headers .= "Content-Type: text/html; charset=UTF-8\r\n";
-                    @mail($re_data['email'], 'Thank you for your registration.', $body, $headers);
+                    $send_message_data = array(
+                        'from_email'   => $wo['config']['siteEmail'],
+                        'from_name'    => $wo['config']['siteName'],
+                        'to_email'     => $re_data['email'],
+                        'to_name'      => trim($name . ' ' . $user_profile->lastName),
+                        'subject'      => 'Selamat datang di ' . $wo['config']['siteName'],
+                        'charSet'      => 'utf-8',
+                        'message_body' => $body,
+                        'is_html'      => true
+                    );
+                    Wo_SendMessage($send_message_data);
                     header("Location: " . Wo_SeoLink('index.php?link1=start-up'));
                     exit();
                 }

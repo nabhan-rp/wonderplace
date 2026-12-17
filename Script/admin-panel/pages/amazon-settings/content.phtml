@@ -347,11 +347,11 @@ if (!isEnabled('shell_exec')) {
         <div class="col-lg-6 col-md-6">
             <div class="card">
                 <div class="card-body">
-                    <h6 class="card-title">Amazon S3 Configuration</h6>
+                    <h6 class="card-title">Amazon S3 &amp; Cloudflare R2 (S3-Compatible) Configuration</h6>
                     <form class="general-settings" method="POST">
                         <div class="float-left">
-                            <label for="amazone_s3" class="main-label">Amazon S3 Storage</label>
-                            <br><small class="admin-info">Enable Amazon Storage to store your files in Amazon S3.</small>
+                            <label for="amazone_s3" class="main-label">Amazon S3 / Cloudflare R2 Storage</label>
+                            <br><small class="admin-info">Enable S3-compatible storage (Amazon S3 or Cloudflare R2) to store your media files.</small>
                         </div>
                         <div class="form-group float-right switcher">
                             <input type="hidden" name="amazone_s3" value="0" />
@@ -362,36 +362,44 @@ if (!isEnabled('shell_exec')) {
                         <hr>
                         <div class="form-group form-float">
                             <div class="form-line">
-                                <label class="form-label">Amazon Bucket Name</label>
-                                <input type="text" id="bucket_name" name="bucket_name" class="form-control" value="<?php echo $wo['config']['bucket_name']?>">
-                                <small class="admin-info">Your Amazon S3 <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/creating-bucket.html" target="_blank">Bucket Name</a></small>
+                                <label class="form-label">Bucket Name</label>
+                                <input type="text" id="bucket_name" name="bucket_name" class="form-control" value="<?php echo $wo['config']['bucket_name']?>" placeholder="wonderplace-media">
+                                <small class="admin-info">Your Amazon S3 or Cloudflare R2 Bucket Name (e.g. <code>wonderplace-media</code>).</small>
                             </div>
                         </div>
                         <div class="form-group form-float">
                             <div class="form-line">
-                                <label class="form-label">Amazon S3 Key</label>
+                                <label class="form-label">Access Key ID (S3 / R2 API Token)</label>
                                 <input type="text" id="amazone_s3_key" name="amazone_s3_key" class="form-control" value="<?php echo $wo['config']['amazone_s3_key']?>">
-                                <small class="admin-info">Your Amazon Key from <a href="https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html" target="_blank">AWS credentials</a></small>
+                                <small class="admin-info">Your AWS Access Key ID or Cloudflare R2 Access Key ID.</small>
                             </div>
                         </div>
                         <div class="form-group form-float">
                             <div class="form-line">
-                                <label class="form-label">Amazon S3 Secret Key</label>
+                                <label class="form-label">Secret Access Key (S3 / R2 API Token)</label>
                                 <input type="text" id="amazone_s3_s_key" name="amazone_s3_s_key" class="form-control" value="<?php echo $wo['config']['amazone_s3_s_key']?>">
-                                <small class="admin-info">Your Amazon Secret from <a href="https://docs.aws.amazon.com/general/latest/gr/aws-sec-cred-types.html" target="_blank">AWS credentials</a></small>
+                                <small class="admin-info">Your AWS Secret Access Key or Cloudflare R2 Secret Access Key.</small>
                             </div>
                         </div>
                         <div class="form-group form-float">
                             <div class="form-line">
-                                <label class="form-label">Amazon S3 Custom Endpoint (Optional)</label>
-                                <input type="text" name="amazon_endpoint" class="form-control" value="<?php echo ($wo['config']['amazon_endpoint']);?>">
-                                <small class="admin-info">Your Amazon custom domain name, e.g: https://customCDNdomain.com</small>
+                                <label class="form-label">S3-Compatible API Endpoint (Cloudflare R2)</label>
+                                <input type="text" id="s3_api_endpoint" name="s3_api_endpoint" class="form-control" value="<?php echo (!empty($wo['config']['s3_api_endpoint']) ? $wo['config']['s3_api_endpoint'] : '');?>" placeholder="https://3675a7a5e4752b202c948cdc7a168efe.r2.cloudflarestorage.com">
+                                <small class="admin-info">Fill for Cloudflare R2 S3 API (e.g. <code>https://3675a7a5e4752b202c948cdc7a168efe.r2.cloudflarestorage.com</code>). Leave empty for standard AWS S3.</small>
+                            </div>
+                        </div>
+                        <div class="form-group form-float">
+                            <div class="form-line">
+                                <label class="form-label">Public Custom Media Domain (CDN / R2 Custom Domain)</label>
+                                <input type="text" name="amazon_endpoint" class="form-control" value="<?php echo ($wo['config']['amazon_endpoint']);?>" placeholder="https://wonderplace.vz.cdn.jajanserver.biz.id">
+                                <small class="admin-info">Public URL prefix for serving files, e.g: <code>https://wonderplace.vz.cdn.jajanserver.biz.id</code> (without trailing slash).</small>
                             </div>
                         </div>
                         <div class="clearfix"></div>
                         <hr>
-                        <label for="region">Amazon S3 Bucket Region</label>
+                        <label for="region">Bucket Region</label>
                         <select class="form-control show-tick" id="region" name="region">
+                          <option value="auto" <?php echo (!empty($wo['config']['region']) && $wo['config']['region'] == 'auto') ? ' selected' : '';?> >Cloudflare R2 (auto)</option>
                           <option value="us-east-2" <?php echo ($wo['config']['region'] == 'us-east-2')   ? ' selected' : '';?> >US East (Ohio) us-east-2</option>
                           <option value="us-east-1" <?php echo ($wo['config']['region'] == 'us-east-1')   ? ' selected' : '';?> >US East (N. Virginia) us-east-1</option>
                           <option value="us-west-1" <?php echo ($wo['config']['region'] == 'us-west-1')   ? ' selected' : '';?> >US West (N. California) us-west-1</option>
